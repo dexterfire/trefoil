@@ -52,6 +52,7 @@ import com.tajchert.trefoil.ui.adaptive.shellPolicy
 import androidx.compose.ui.focus.FocusRequester
 import com.tajchert.trefoil.ui.adaptive.HingeAt
 import com.tajchert.trefoil.ui.adaptive.SidePanelMode
+import com.tajchert.trefoil.ui.adaptive.edgeSwipeToReveal
 import com.tajchert.trefoil.ui.ports.chipPorts
 import com.tajchert.trefoil.ui.shell.SidePanel
 import com.tajchert.trefoil.ui.shell.SidePanelAgents
@@ -481,12 +482,15 @@ fun TrefoilApp(
                 val openPanelTab: (SidePanelTab) -> Unit = { openPanel(it); focusRequest = panelTabsFocus }
                 val listHidden = twoPane && panes.list == 0f
                 val back = shellBack(destination, connected, browserHosted, twoPane, showThread, backParent != null, panelDocked = docked, besideRail = besideRail, listHidden = listHidden)
+                // The list a Back would reveal comes back with a start-edge swipe too; the drawer arm owns that edge itself.
+                val revealThreadList: () -> Unit = { cancelDraft(); showThread = false; if (listHidden) listState.collapsed = false }
+                val revealList: (() -> Unit)? = if (back == ShellBack.ToList && nav != NavChrome.Drawer) revealThreadList else null
                 BackHandler(back != null) {
                     when (back) {
                         ShellBack.ToThreads -> navigate(ShellDestination.Threads)
                         ShellBack.ClosePanel -> closePanelToToggle()
                         ShellBack.ToParent -> backParent?.let { select(it.id) }
-                        ShellBack.ToList -> { cancelDraft(); showThread = false; if (listHidden) listState.collapsed = false }
+                        ShellBack.ToList -> revealThreadList()
                         null -> Unit
                     }
                 }
@@ -692,19 +696,21 @@ fun TrefoilApp(
                     }
                 } } }
                 CompositionLocalProvider(LocalCompactHeight provides policy.compactHeight) {
+                    // A conversation whose Back reveals the list also answers a start-edge swipe, the way the system Back gesture reads.
+                    val revealOnSwipe: Modifier = if (revealList != null) Modifier.edgeSwipeToReveal(true, revealList) else Modifier
                     when (nav) {
                         // The rail takes the start, top and bottom insets; content beside it must not apply the start side again.
                         NavChrome.Rail -> Row(Modifier.fillMaxSize()) {
                             ShellNavigationRail(navModel)
                             content(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(PaddingValues(start = panes.rail.dp))
-                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End)))
+                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End)).then(revealOnSwipe))
                         }
                         NavChrome.Drawer -> ModalNavigationDrawer(drawerContent = { ShellDrawerSheet(navModel, drawerState) { uiScope.launch { drawerState.close() } } },
                             drawerState = drawerState, scrimColor = c.scrim) {
                             // A split window keeps the hinge at its window position: no start inset may shift the panes.
                             content(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(if (split) WindowInsetsSides.End else WindowInsetsSides.Horizontal)))
                         }
-                        NavChrome.Header -> content(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(if (split) WindowInsetsSides.End else WindowInsetsSides.Horizontal)))
+                        NavChrome.Header -> content(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(if (split) WindowInsetsSides.End else WindowInsetsSides.Horizontal)).then(revealOnSwipe))
                     }
                 }
                 // Beside a hinge the snackbar belongs to the region of the destination, not to the window centre.

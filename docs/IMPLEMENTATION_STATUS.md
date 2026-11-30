@@ -16,7 +16,9 @@ Russian list chrome (accessibility labels, drawer entries, project headers, filt
 the provider's T3 slash commands after `/` and its invocable skills after `$`; a typed `$name` is sent with
 the dispatch as T3 `composerContext` (200 records, 16 MB, unique context IDs). A layout switch between the
 two-pane and phone layouts with a thread open keeps one composition for the list and the conversation, so
-saveable-state keys are never re-registered.
+saveable-state keys are never re-registered. A phone conversation returns to the thread list on a start-edge
+swipe, the gesture twin of the Back handling that reveals a hidden list; a vertical drag from the same edge stays
+the conversation's own scroll.
 
 Verification includes JVM protocol/session tests with MockWebServer, Android
 credential-envelope and profile persistence tests, Android lint/debug assembly, emulator launch/pairing
