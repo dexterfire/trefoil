@@ -160,6 +160,19 @@ class ShellReviewFixesTest {
         compose.onNodeWithContentDescription("Show thread list").assertExists()
     }
 
+    @Test @Config(sdk = [35], qualifiers = "w1280dp-h800dp") fun aCollapsedListComesBackWithSystemBackInsteadOfLeavingTheApp() {
+        // The two-pane placeholder ("Pick a thread") is visible on the detail side while the list is hidden.
+        setApp(fixture.copy(selectedThreadId = null), ShellStart(listCollapsed = true))
+        compose.onNodeWithText("Pick a thread").assertExists()
+        compose.onNodeWithContentDescription("Show thread list").assertExists()
+        systemBack()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Show thread list").assertDoesNotExist()
+        compose.onNodeWithText("Fixture thread").assertExists()
+        // The activity is still alive: the thread list is the screen Back returned to.
+        assertTrue(compose.activity.isFinishing.not())
+    }
+
     @Test @Config(sdk = [35], qualifiers = "w1280dp-h800dp") fun aDensityAndFontScaleChangeKeepsTheThreadList() {
         // Regression for the density/fontScale crash: the shell keeps both panes composed and the list stays visible.
         setApp()

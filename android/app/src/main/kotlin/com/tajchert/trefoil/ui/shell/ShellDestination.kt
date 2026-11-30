@@ -25,7 +25,12 @@ internal fun ShellStart.destination(): ShellDestination = when {
     else -> ShellDestination.Threads
 }
 
-/** What the shell's own Back handler does; null leaves Back to the screen on top (or the system). */
+/**
+ * What the shell's own Back handler does; null leaves Back to the screen on top (or the system).
+ *
+ * [ToList] also covers a wide window whose thread list is hidden: without a selected thread the detail pane shows the
+ * "Pick a thread" placeholder, and Back must reveal the list instead of finishing the activity.
+ */
 internal enum class ShellBack { ToThreads, ClosePanel, ToParent, ToList }
 
 /**
@@ -36,7 +41,7 @@ internal enum class ShellBack { ToThreads, ClosePanel, ToParent, ToList }
  */
 internal fun shellBack(
     destination: ShellDestination, connected: Boolean, portBrowserOpen: Boolean, twoPane: Boolean, showThread: Boolean, hasBackParent: Boolean,
-    panelDocked: Boolean = false, besideRail: Boolean = false,
+    panelDocked: Boolean = false, besideRail: Boolean = false, listHidden: Boolean = false,
 ): ShellBack? = when {
     destination == ShellDestination.Usage -> ShellBack.ToThreads
     destination == ShellDestination.Machines -> if (connected) ShellBack.ToThreads else null
@@ -48,6 +53,8 @@ internal fun shellBack(
     panelDocked -> ShellBack.ClosePanel
     hasBackParent && (twoPane || showThread) -> ShellBack.ToParent
     showThread && !twoPane -> ShellBack.ToList
+    // The two-pane placeholder ("Pick a thread") is not a destination: Back must reveal the hidden list, not exit.
+    listHidden && destination == ShellDestination.Threads -> ShellBack.ToList
     else -> null
 }
 

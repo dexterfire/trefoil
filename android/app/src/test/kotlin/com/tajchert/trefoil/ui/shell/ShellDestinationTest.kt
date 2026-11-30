@@ -55,6 +55,14 @@ class ShellDestinationTest {
         // Two panes have no conversation-to-list step.
         assertNull(back(ShellDestination.Threads, twoPane = true, parent = false))
         assertNull(back(ShellDestination.Threads, thread = false, parent = false))
+        // A collapsed list with the "Pick a thread" placeholder: Back reveals the list instead of leaving the app.
+        assertEquals(ShellBack.ToList, shellBack(ShellDestination.Threads, true, false, twoPane = true, showThread = false,
+            hasBackParent = false, listHidden = true))
+        // A docked panel or a parent still takes priority over the collapsed list.
+        assertEquals(ShellBack.ClosePanel, shellBack(ShellDestination.Threads, true, false, twoPane = true, showThread = false,
+            hasBackParent = false, panelDocked = true, listHidden = true))
+        assertEquals(ShellBack.ToParent, shellBack(ShellDestination.Threads, true, false, twoPane = true, showThread = false,
+            hasBackParent = true, listHidden = true))
     }
 
     @Test fun railEntriesFollowTheMenuAndDisableLiveOnlyEntriesWhileReconnecting() {

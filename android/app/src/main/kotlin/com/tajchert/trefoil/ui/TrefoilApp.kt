@@ -479,13 +479,14 @@ fun TrefoilApp(
                 val machines = !connected || choosingEnvironment
                 val closePanelToToggle: () -> Unit = { closePanel(); focusRequest = toggleFocus }
                 val openPanelTab: (SidePanelTab) -> Unit = { openPanel(it); focusRequest = panelTabsFocus }
-                val back = shellBack(destination, connected, browserHosted, twoPane, showThread, backParent != null, panelDocked = docked, besideRail = besideRail)
+                val listHidden = twoPane && panes.list == 0f
+                val back = shellBack(destination, connected, browserHosted, twoPane, showThread, backParent != null, panelDocked = docked, besideRail = besideRail, listHidden = listHidden)
                 BackHandler(back != null) {
                     when (back) {
                         ShellBack.ToThreads -> navigate(ShellDestination.Threads)
                         ShellBack.ClosePanel -> closePanelToToggle()
                         ShellBack.ToParent -> backParent?.let { select(it.id) }
-                        ShellBack.ToList -> { cancelDraft(); showThread = false }
+                        ShellBack.ToList -> { cancelDraft(); showThread = false; if (listHidden) listState.collapsed = false }
                         null -> Unit
                     }
                 }
@@ -494,7 +495,6 @@ fun TrefoilApp(
                     onNewThread = { creatingProject = null; creating = true },
                     onShortcuts = { shortcutsOpen = true },
                     onSelectMachine = { navigate(ShellDestination.Threads); showThread = false; onConnect(it) })
-                val listHidden = twoPane && panes.list == 0f
                 // "Show thread list": a list the panel replaced comes back by closing the panel; a collapsed one by expanding it.
                 val showList: () -> Unit = {
                     if (docked && (panelMode == SidePanelMode.ReplacesList || !listState.collapsed)) closePanelToToggle() else listState.collapsed = false
