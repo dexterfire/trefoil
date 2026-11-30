@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.content.Intent
+import android.content.res.Configuration
 import android.view.KeyboardShortcutGroup
 import android.view.Menu
 import com.tajchert.trefoil.ui.shell.keyboardShortcutGroups
@@ -69,6 +70,16 @@ class MainActivity : ComponentActivity() {
         handlePairLinkIntent(intent)
         handleOpenThreadIntent(intent)
     }
+    /**
+     * Density and font-scale changes used to recreate the Activity mid-composition and crash Compose's movableContent
+     * (NPE in LayoutNode._foldedParent). The manifest now handles them in place: Android updates Resources before this
+     * callback, and AndroidComposeView observes the new Configuration to refresh [androidx.compose.ui.platform.LocalDensity]
+     * and recompose, so the override only has to keep the default behaviour.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+    }
+
     /** The system Keyboard Shortcut Helper (Meta+/) lists the same table the app dispatches from. */
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
         data += keyboardShortcutGroups(this)

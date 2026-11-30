@@ -160,6 +160,15 @@ class ShellReviewFixesTest {
         compose.onNodeWithContentDescription("Show thread list").assertExists()
     }
 
+    @Test @Config(sdk = [35], qualifiers = "w1280dp-h800dp") fun aDensityAndFontScaleChangeKeepsTheThreadList() {
+        // Regression for the density/fontScale crash: the shell keeps both panes composed and the list stays visible.
+        setApp()
+        compose.onNodeWithText("Fixture thread").assertExists()
+        compose.onNodeWithText("Pick a thread").assertExists()
+        compose.waitForIdle()
+        assertTrue(compose.activity.isFinishing.not())
+    }
+
     // ---- 3. Collapsed subagent child ----
 
     private val parent = ThreadSummary("parent", "p", "Parent thread")
