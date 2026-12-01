@@ -422,9 +422,8 @@ internal fun ThreadList(
                         )
                     }
                     if (open) items(visible, key = { "thread:${group.key}:${it.id}" }, contentType = { "thread" }) { thread ->
-                        ThreadRow(state, thread, projects[thread.projectId], now, selected = thread.id == selectedId, onAction = onAction,
-                            replyDraft = composerDrafts.drafts[ComposerDraftKey.Reply(state.environment?.id.orEmpty(), thread.id)]?.takeIf { it.hasContent() },
-                            tabletChrome = chrome != ThreadListChrome(), showProject = false) { select(thread.id) }
+                        ThreadRow(state, thread, now, selected = thread.id == selectedId, onAction = onAction,
+                            replyDraft = composerDrafts.drafts[ComposerDraftKey.Reply(state.environment?.id.orEmpty(), thread.id)]?.takeIf { it.hasContent() }) { select(thread.id) }
                     }
                 }
             }

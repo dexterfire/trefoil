@@ -383,9 +383,9 @@ internal fun threadRowTime(thread: ThreadSummary, now: Long): String {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ThreadRow(state: ClientState, thread: ThreadSummary, project: Project?, now: Long, selected: Boolean,
-                       onAction: (ThreadTarget, ThreadAction, String?) -> Unit, replyDraft: ComposerDraft? = null, tabletChrome: Boolean = false,
-                       showProject: Boolean = true, select: () -> Unit) {
+internal fun ThreadRow(state: ClientState, thread: ThreadSummary, now: Long, selected: Boolean,
+                       onAction: (ThreadTarget, ThreadAction, String?) -> Unit, replyDraft: ComposerDraft? = null,
+                       select: () -> Unit) {
     val c = Tf.colors
     val indicator = threadIndicator(thread)
     val mark = threadRowMark(thread)
@@ -409,11 +409,12 @@ internal fun ThreadRow(state: ClientState, thread: ThreadSummary, project: Proje
             .then(if (hasMenu) Modifier.pointerInput(density) { openMenuOnSecondaryPress(density) { offset -> openMenu(offset) } } else Modifier)
             .focusRing().handPointer().combinedClickable(interactionSource = hover, indication = LocalIndication.current, onClickLabel = "Открыть тред", onLongClickLabel = if (hasMenu) "Действия с тредом" else null,
                 onLongClick = if (hasMenu) ({ openMenu() }) else null, onClick = select)) {
+            // A grouped row has no tile of its own: the project heading already carries it, so the text starts at the
+            // row's 20dp inset and owns the full width of the list.
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                 .background(when { selected -> c.s2; hovered -> c.s2.copy(alpha = .55f); else -> Color.Transparent }, RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-                ProjectTile(project?.title ?: "?", size = if (compact) 32.dp else 40.dp, key = project?.id ?: thread.projectId, capFontScale = tabletChrome)
+                verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(title, Modifier.weight(1f), style = TrefoilType.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -438,22 +439,24 @@ internal fun ThreadRow(state: ClientState, thread: ThreadSummary, project: Proje
                         preview != null -> Text(preview, style = TrefoilType.preview, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         indicator.kind == "error" -> Text(indicator.label, style = TrefoilType.preview, color = c.red, maxLines = 1)
                     }
-                    // Inside a project group the project name is already the heading, so the meta line keeps only the branch.
-                    if (!compact) Row(Modifier.padding(top = 6.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Inside a project group the project name is already the heading, so the meta line keeps only the branch
+                    // and the agent marks; with neither, the row keeps its two lines and no empty third one.
+                    val branch = thread.branch?.takeIf { it.isNotBlank() }
+                    val providers = threadProviders(thread, state.providers)
+                    if (!compact && (branch != null || providers.isNotEmpty())) Row(Modifier.padding(top = 6.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (showProject) Text(project?.title ?: "Проект", style = TrefoilType.meta, color = c.muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                            thread.branch?.takeIf { it.isNotBlank() }?.let { branch ->
+                            if (branch != null) {
                                 Icon(TfIcons.Branch, null, Modifier.size(14.dp), tint = c.muted)
                                 Text(branch, Modifier.weight(1f, fill = false), style = TrefoilType.mono, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        ThreadProviderStack(threadProviders(thread, state.providers), state.providers)
+                        ThreadProviderStack(providers, state.providers)
                     }
                 }
             }
-            // Round-3a item 15: the bar sits beside the project tile (row padding 12dp + tile 40dp or 32dp), not at the row's vertical centre.
+            // The bar marks the open thread at the row's start edge, level with its title rather than at the row's centre.
             if (selected) {
-                val bar = tileBarTop(compact)
+                val bar = selectedBarBounds(compact)
                 Box(Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = bar.top).size(width = 3.dp, height = bar.height)
                     .background(c.accent, RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)))
             }
@@ -464,11 +467,11 @@ internal fun ThreadRow(state: ClientState, thread: ThreadSummary, project: Proje
 
 internal data class SelectedBar(val top: Dp, val height: Dp)
 
-/** Selected-row accent bar: anchored to the project tile (tile top 12dp, or 8dp compact, plus centring on the tile). */
-internal fun tileBarTop(compact: Boolean) = if (compact) SelectedBar(14.dp, 20.dp) else SelectedBar(20.dp, 24.dp)
+/** Selected-row accent bar: level with the title, inside the row's own vertical padding (12dp, or 8dp compact). */
+internal fun selectedBarBounds(compact: Boolean) = if (compact) SelectedBar(10.dp, 20.dp) else SelectedBar(14.dp, 24.dp)
 
 /** Where the actions menu opens for a long-press or an accessibility action: below the row, near its text. */
-private val RowMenuOffset = DpOffset(74.dp, 0.dp)
+private val RowMenuOffset = DpOffset(20.dp, 0.dp)
 
 /**
  * Calls [open] with the pointer position when a secondary (right) mouse button is pressed, and consumes that press so the

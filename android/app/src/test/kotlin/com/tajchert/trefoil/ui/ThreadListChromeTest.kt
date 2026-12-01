@@ -168,12 +168,12 @@ class ThreadListChromeTest {
 
     // ---- Round-3a items 10 and 15 ----
 
-    @Test fun selectedBarSitsBesideTheProjectTile() {
-        // Tile top is the row's 12dp padding (8dp compact); the bar is centred on the 40dp (32dp) tile.
-        assertEquals(SelectedBar(20.dp, 24.dp), tileBarTop(compact = false))
-        assertEquals(SelectedBar(14.dp, 20.dp), tileBarTop(compact = true))
-        assertEquals(12.dp + (40.dp - 24.dp) / 2, tileBarTop(false).top)
-        assertEquals(8.dp + (32.dp - 20.dp) / 2, tileBarTop(true).top)
+    @Test fun selectedBarSitsLevelWithTheThreadTitle() {
+        // A grouped row has no tile: the bar sits inside the row's 12dp vertical padding (8dp compact), level with the title.
+        assertEquals(SelectedBar(14.dp, 24.dp), selectedBarBounds(compact = false))
+        assertEquals(SelectedBar(10.dp, 20.dp), selectedBarBounds(compact = true))
+        assertTrue(selectedBarBounds(false).top >= 12.dp)
+        assertTrue(selectedBarBounds(true).top >= 8.dp)
     }
 
     @Test fun filterChipsKeepA48dpTouchAreaInsideTheStripInRailChrome() {
