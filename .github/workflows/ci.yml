@@ -38,6 +38,36 @@ jobs:
         with:
           name: trefoil-release
           path: android/app/build/outputs/apk/release/*.apk
+  publish:
+    # A rolling prerelease: the newest APK is always one tap away instead of a zipped Actions artifact.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: trefoil-release
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: trefoil-debug
+          path: apk
+      - name: Publish the rolling "latest build" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp apk/app-release.apk trefoil-plus-latest.apk
+          cp apk/app-debug.apk trefoil-plus-latest-debug.apk
+          notes="Automated build of ${GITHUB_SHA::7} from ${GITHUB_REF_NAME} (${GITHUB_SHA}). Install trefoil-plus-latest.apk over Trefoil Plus; the debug APK needs the app uninstalled first (different signing key)."
+          if gh release view latest-build --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit latest-build --repo "$GITHUB_REPOSITORY" --notes "$notes"
+          else
+            gh release create latest-build --repo "$GITHUB_REPOSITORY" --prerelease --title "Latest build (main)" --notes "$notes"
+          fi
+          gh release upload latest-build trefoil-plus-latest.apk trefoil-plus-latest-debug.apk --clobber --repo "$GITHUB_REPOSITORY"
   verify:
     runs-on: ubuntu-latest
     steps:
