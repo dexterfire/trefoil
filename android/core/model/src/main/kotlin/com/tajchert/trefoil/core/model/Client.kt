@@ -7,6 +7,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 @Serializable
+data class ChatAttachment(
+    val id: String,
+    val name: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val type: String = "file",
+)
+
+@Serializable
 data class SavedEnvironment(val id: String, val name: String, val baseUrl: String, val accessToken: String, val ssh: SshProfile? = null, val allowInsecureHttp: Boolean = false,
     /** Learned routes only (see Routes.kt); the paired address stays in [baseUrl]. Defaults keep old vault JSON decodable. */
     val routes: List<EnvironmentRoute> = emptyList(),
@@ -400,6 +409,22 @@ interface TrefoilClient {
      * [ClientState.canSteer]); an idle thread starts immediately either way. Never replayed.
      */
     suspend fun sendMessage(text: String, mode: FollowUpMode) { error("Follow-up delivery is unavailable") }
+    /** Mints a signed T3 upload URL and POSTs [bytes] to it; returns the reference for `message.dispatch`. */
+    suspend fun uploadAttachment(name: String, mimeType: String, sizeBytes: Long, bytes: java.io.InputStream): ChatAttachment =
+        error("Attachment uploads are unavailable")
+    /** Sends a message with already-uploaded attachment references, like T3 mobile's `message.dispatch`. */
+    suspend fun sendMessageWithAttachments(text: String, attachments: List<ChatAttachment>) {
+        error("Sending attachments is unavailable")
+    }
+    /** Deletes a pending T3 attachment upload that was minted but never sent. */
+    suspend fun deleteAttachment(attachmentId: String) { error("Attachment deletion is unavailable") }
+    /**
+     * Rolls the selected thread back to the checkpoint before [messageId]. [restoreFiles] maps to T3's
+     * `checkpoint.rollback.restoreFiles`. Never replayed after an uncertain outcome.
+     */
+    suspend fun rollbackToMessage(messageId: String, restoreFiles: Boolean) { error("Rollback is unavailable") }
+    /** Forks a new thread from the point of [messageId], so the provider/model can be changed without losing this branch. */
+    suspend fun forkFromMessage(messageId: String): String = error("Forking is unavailable")
     /**
      * Stops everything on the selected thread, like T3's thread Stop: `thread.stop` when [ClientState.threadStopSupported],
      * otherwise `run.interrupt {runId, holdQueue: true}` on the live run, or on the latest run while background work is

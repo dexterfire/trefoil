@@ -102,6 +102,11 @@ class ModelPickerSheetTest {
         assertFalse(hasModelOptions(plain))
     }
 
+    @Test fun reasoningDefaultsToTheModelsIsDefaultChoice() {
+        assertEquals("high", reasoningChoice(claude, emptyMap())?.id)
+        assertEquals("low", reasoningChoice(claude, mapOf("effort" to "low"))?.id)
+    }
+
     @Test fun loadingOnlyWhileConnectingWithoutModels() {
         assertTrue(modelPickerLoading(emptyList(), ConnectionStatus.Connecting))
         assertTrue(modelPickerLoading(emptyList(), ConnectionStatus.Reconnecting))

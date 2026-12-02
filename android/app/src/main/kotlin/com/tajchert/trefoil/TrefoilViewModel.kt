@@ -810,6 +810,42 @@ class TrefoilViewModel internal constructor(
      * the draft and its ids so it can be reconciled or explicitly resent without a duplicate.
      */
     fun send(text: String) = drafts.send(text)
+    /** Uploads a file from the phone and returns its T3 reference; failures surface as a notice. */
+    suspend fun uploadAttachment(name: String, mimeType: String, sizeBytes: Long, bytes: java.io.InputStream): ChatAttachment? =
+        try { composerClient.uploadAttachment(name, mimeType, sizeBytes, bytes) }
+        catch (e: CancellationException) { coroutineContext.ensureActive(); null }
+        catch (e: Exception) { _notice.value = e.message ?: "Could not attach the file."; null }
+    /** Sends an existing-thread message with uploaded attachments, once, with the same outcome tracking as [submitMessage]. */
+    internal fun submitMessageWithAttachments(submission: ComposerSubmission, attachments: List<ChatAttachment>) {
+        _sendsInFlight.update { it + submission.id }
+        viewModelScope.launch {
+            _notice.value = null
+            val current = client.state.value
+            val failure = if (current.environment?.id != submission.environmentId || current.selectedThreadId != submission.threadId) {
+                "The conversation changed before the message was sent. Send it again."
+            } else try {
+                composerClient.sendMessageWithAttachments(submission.text, attachments)
+                null
+            }
+            catch (e: CancellationException) { coroutineContext.ensureActive(); UNCERTAIN_MESSAGE }
+            catch (_: UncertainOutcomeException) { UNCERTAIN_MESSAGE }
+            catch (e: Exception) { e.message ?: "Could not send the message." }
+            if (failure != null) _notice.value = failure
+            _sendOutcomes.update { it + (submission.id to if (failure == null) SendOutcome.Accepted else SendOutcome.Failed) }
+            _sendsInFlight.update { it - submission.id }
+        }
+    }
+    /** Rolls the selected thread back to a user message, optionally restoring tracked files. */
+    fun rollbackToMessage(messageId: String, restoreFiles: Boolean) {
+        val message = client.state.value.messages.firstOrNull { it.id == messageId }
+        val key = client.state.value.environment?.id?.let { env -> client.state.value.selectedThreadId?.let { ComposerDraftKey.Reply(env, it) } }
+        mutation("Rollback outcome is uncertain. Check the conversation before trying again.") {
+            client.rollbackToMessage(messageId, restoreFiles)
+            if (message != null && key != null && message.text.isNotBlank()) composerDraftStore.updateText(key, message.text)
+        }
+    }
+    /** Forks a new thread from a user message. The new thread appears in the list; selecting it is left to the caller. */
+    fun forkFromMessage(messageId: String) = action("Could not fork the conversation. Try again.") { client.forkFromMessage(messageId).let { } }
     /**
      * A composer message for an existing thread: [mode] null on an idle thread, else the follow-up delivery. Sent once through
      * the draft-clearing client (a failed or uncertain outcome keeps the draft and shows a notice; nothing is ever replayed)
@@ -1638,6 +1674,7 @@ internal fun List<SavedEnvironment>.withReconnected(configured: SavedEnvironment
 internal class ComposerDraftSettlingClient(private val inner: TrefoilClient, private val store: ComposerDraftStore) : TrefoilClient by inner {
     override suspend fun sendMessage(text: String) = settling(text) { inner.sendMessage(text) }
     override suspend fun sendMessage(text: String, mode: FollowUpMode) = settling(text) { inner.sendMessage(text, mode) }
+    override suspend fun sendMessageWithAttachments(text: String, attachments: List<ChatAttachment>) = settling(text) { inner.sendMessageWithAttachments(text, attachments) }
 
     private suspend fun settling(text: String, send: suspend () -> Unit) {
         val state = inner.state.value
@@ -1690,6 +1727,7 @@ internal class ComposerDraftSettlingClient(private val inner: TrefoilClient, pri
 internal class MutationTrackingClient(private val inner: TrefoilClient, private val inFlight: AtomicInteger) : TrefoilClient by inner {
     override suspend fun sendMessage(text: String) = inFlight.tracked { inner.sendMessage(text) }
     override suspend fun sendMessage(text: String, mode: FollowUpMode) = inFlight.tracked { inner.sendMessage(text, mode) }
+    override suspend fun sendMessageWithAttachments(text: String, attachments: List<com.tajchert.trefoil.core.model.ChatAttachment>) = inFlight.tracked { inner.sendMessageWithAttachments(text, attachments) }
     override suspend fun launchThread(draft: ThreadDraft, firstMessage: String) = inFlight.tracked { inner.launchThread(draft, firstMessage) }
     override suspend fun setRuntimeMode(mode: RuntimeMode) = inFlight.tracked { inner.setRuntimeMode(mode) }
     override suspend fun setModel(model: ModelOption) = inFlight.tracked { inner.setModel(model) }

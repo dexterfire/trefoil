@@ -115,6 +115,39 @@ class MainActivity : ComponentActivity() {
         try { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(networkCallback) } catch (_: RuntimeException) {}
         networkCallbackRegistered = false
     }
+    private fun copyToClipboard(text: String) {
+        val manager = getSystemService(android.content.ClipboardManager::class.java)
+        manager?.setPrimaryClip(android.content.ClipData.newPlainText("Trefoil message", text))
+    }
+    private fun android.net.Uri.displayName(context: android.content.Context): String? {
+        context.contentResolver.query(this, null, null, null, null)?.use { cursor ->
+            val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (index >= 0 && cursor.moveToFirst()) return cursor.getString(index)
+        }
+        return lastPathSegment
+    }
+    private val filePicker: androidx.activity.result.ActivityResultLauncher<String> =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetMultipleContents()) { uris ->
+            if (uris.isEmpty()) return@registerForActivityResult
+            lifecycleScope.launch {
+                val uploaded = uris.mapNotNull { uri ->
+                    val name = uri.displayName(this@MainActivity) ?: "attachment"
+                    val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                    val content = try { contentResolver.openInputStream(uri)?.use { input ->
+                        val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(32 * 1024); var total = 0L
+                        while (true) { val n = input.read(buffer); if (n == -1) break; total += n; check(total <= 50L * 1024 * 1024) { "File exceeds 50 MiB" }; out.write(buffer, 0, n) }
+                        out.toByteArray()
+                    } } catch (_: Exception) { null }
+                    if (content == null) null else model.uploadAttachment(name, mime, content.size.toLong(), java.io.ByteArrayInputStream(content))
+                }
+                pendingAttachments = pendingAttachments + uploaded
+                pendingAttachmentTarget = model.state.value.environment?.id to model.state.value.selectedThreadId
+            }
+        }
+    /** Files the composer is about to send; the picker fills it, the send consumes it. */
+    private var pendingAttachments by mutableStateOf<List<com.tajchert.trefoil.core.model.ChatAttachment>>(emptyList())
+    /** Environment/thread the pending files were minted for; a mismatch drops them instead of sending to another thread. */
+    private var pendingAttachmentTarget: Pair<String?, String?>? = null
     private val notificationPermission: androidx.activity.result.ActivityResultLauncher<String> = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         // Denied changes nothing else: the keep-alive service still runs, and Android only hides its notifications.
         permissionRequests.finished()
@@ -260,6 +293,20 @@ class MainActivity : ComponentActivity() {
                 onRefresh = model::refresh,
                 composerDrafts = composerDraftUi,
                 promptSuggestions = promptSuggestionUi,
+                attachments = pendingAttachments,
+                onPickFiles = { filePicker.launch("*/*") },
+                onRemoveAttachment = { pendingAttachments = pendingAttachments - it },
+                submitWithAttachments = { submission, files ->
+                    val target = model.state.value.environment?.id to model.state.value.selectedThreadId
+                    if (target == pendingAttachmentTarget) {
+                        model.submitMessageWithAttachments(submission, files)
+                        pendingAttachments = emptyList()
+                        pendingAttachmentTarget = null
+                    }
+                },
+                onCopyMessage = { message -> copyToClipboard(message.text) },
+                onRollbackMessage = { message, restoreFiles -> model.rollbackToMessage(message.id, restoreFiles) },
+                onForkMessage = { message -> model.forkFromMessage(message.id) },
                 onUndoSettlement = model::undoSettlement,
                 onLoadActivity = model::loadActivity,
                 screenViewer = screenViewer,

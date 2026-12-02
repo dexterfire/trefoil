@@ -10,6 +10,9 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
+/** How much each thread row shows; the default keeps a title plus one preview line. */
+enum class ThreadDensity { Compact, Normal, Detailed }
+
 /** How the app picks between a theme family's light and dark half. */
 enum class BrightnessMode { System, Dark, Light }
 
@@ -28,6 +31,8 @@ data class ListPreferences(
     val projectIcons: Map<String, String> = emptyMap(),
     /** Stored by [ProjectColor.id], never by ordinal: reordering the palette must not repaint a saved project. */
     val projectColors: Map<String, String> = emptyMap(),
+    /** Row height preset for the thread list. */
+    val density: ThreadDensity = ThreadDensity.Normal,
 ) {
     /** A copy with this project's icon set to [iconId], or cleared when it is null. */
     fun withProjectIcon(projectId: String, iconId: String?): ListPreferences =
@@ -81,6 +86,7 @@ class PreferenceStore(private val prefs: SharedPreferences) {
             expansionChosen = prefs.getBoolean(KEY_EXPANSION_CHOSEN, false),
             projectIcons = decodeMap(prefs.getString(KEY_PROJECT_ICONS, null)),
             projectColors = decodeMap(prefs.getString(KEY_PROJECT_COLORS, null)),
+            density = prefs.enum(KEY_THREAD_DENSITY, ThreadDensity.Normal),
         )
         val width = prefs.getFloat(KEY_FORCED_WIDTH, 0f)
         return AppPreferences(
@@ -109,6 +115,7 @@ class PreferenceStore(private val prefs: SharedPreferences) {
             .putBoolean(KEY_EXPANSION_CHOSEN, list.expansionChosen)
             .putString(KEY_PROJECT_ICONS, encodeMap(list.projectIcons))
             .putString(KEY_PROJECT_COLORS, encodeMap(list.projectColors))
+            .putString(KEY_THREAD_DENSITY, list.density.name)
             .apply()
     }
 
@@ -153,6 +160,7 @@ class PreferenceStore(private val prefs: SharedPreferences) {
         const val KEY_EXPANSION_CHOSEN = "projects.expansionChosen"
         const val KEY_PROJECT_ICONS = "projects.icons"
         const val KEY_PROJECT_COLORS = "projects.colors"
+        const val KEY_THREAD_DENSITY = "threads.density"
 
         fun encodeMap(map: Map<String, String>): String = Json.encodeToString(mapOfStringSerializer, map)
 

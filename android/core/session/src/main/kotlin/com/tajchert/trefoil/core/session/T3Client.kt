@@ -1666,6 +1666,111 @@ class T3Client(
         } }
     }
     /**
+     * Mints a signed T3 upload URL through `attachments.createUploadUrl` and POSTs the bytes to it.
+     * Unknown/non-image types are sent as `type:"file"`; images need one of T3's supported image MIME types.
+     */
+    override suspend fun uploadAttachment(name: String, mimeType: String, sizeBytes: Long, bytes: java.io.InputStream): ChatAttachment = mutating {
+        val trimmedName = name.trim()
+        val trimmedMime = mimeType.trim().lowercase()
+        require(trimmedName.isNotBlank() && trimmedName.length <= 255) { "Invalid attachment name" }
+        require(sizeBytes in 1..(50L * 1024 * 1024)) { "Attachment must be between 1 byte and 50 MiB" }
+        require(trimmedMime.length <= 100 && Regex("^[A-Za-z0-9!#\$&^_.+-]+/[A-Za-z0-9!#\$&^_.+-]+$").matches(trimmedMime)) { "Invalid attachment type" }
+        val image = trimmedMime in setOf("image/gif", "image/jpeg", "image/png", "image/webp")
+        require(!image || sizeBytes <= 10L * 1024 * 1024) { "Images must be at most 10 MiB" }
+        var minted: Pair<String, String>? = null // attachmentId to environmentId
+        try {
+            val (epoch, environment) = synchronized(lifecycleLock) {
+                check(state.value.connection == ConnectionStatus.Connected) { "Connect before uploading a file" }
+                val env = state.value.environment ?: error("Connect an environment")
+                generation to env.copy(baseUrl = (activeBase ?: error("Connect an environment")).toString())
+            }
+            val reply = rpc("attachments.createUploadUrl", buildJsonObject {
+                if (!image) put("type", "file")
+                put("name", trimmedName); put("mimeType", trimmedMime); put("sizeBytes", sizeBytes)
+            }, epoch).jsonObject
+            // T3 ChatAttachmentId is at most 128 characters.
+            val reference = reply.string("attachmentId").also { check(it.isNotBlank() && it.length <= 128 && Regex("^[a-z0-9_-]+$").matches(it)) { "Server returned an invalid attachment id" } }
+            minted = reference to environment.id
+            val relativeUrl = reply.string("relativeUrl")
+            check((reply["expiresAt"] as? JsonPrimitive)?.doubleOrNull?.let { it.isFinite() && it > System.currentTimeMillis() } == true) { "Upload access expired" }
+            SignedAttachmentUploader(http).upload(environment, relativeUrl, trimmedMime, sizeBytes, { bytes }) {
+                synchronized(lifecycleLock) { epoch == generation && state.value.connection == ConnectionStatus.Connected }
+            }
+            ChatAttachment(reference, trimmedName, trimmedMime, sizeBytes, if (image) "image" else "file")
+        } catch (error: Exception) {
+            // A minted upload that never became a message must not linger, but only on the connection it was minted on.
+            minted?.let { (id, environmentId) ->
+                val stillCurrent = synchronized(lifecycleLock) { state.value.environment?.id == environmentId && state.value.connection == ConnectionStatus.Connected }
+                if (stillCurrent) runCatching { deleteAttachment(id) }
+            }
+            throw error
+        }
+    }
+
+    override suspend fun deleteAttachment(attachmentId: String) {
+        val epoch = synchronized(lifecycleLock) {
+            check(state.value.connection == ConnectionStatus.Connected) { "Connect before deleting an upload" }
+            generation
+        }
+        rpc("attachments.delete", buildJsonObject { put("attachmentId", attachmentId) }, epoch)
+    }
+
+    /** Sends a message with already-uploaded T3 attachment references, like T3 mobile's `message.dispatch`. */
+    override suspend fun sendMessageWithAttachments(text: String, attachments: List<ChatAttachment>) {
+        require(text.isNotBlank() || attachments.isNotEmpty()) { "Message is empty" }
+        require(attachments.size <= 100) { "Too many attachments; the limit is 100" }
+        require(attachments.all { a ->
+            a.id.isNotBlank() && a.id.length <= 128 && Regex("^[a-z0-9_-]+$").matches(a.id) &&
+                a.name.isNotBlank() && a.mimeType.length <= 100
+        }) { "Invalid attachment reference" }
+        val imageBytes = attachments.filter { it.type == "image" }.sumOf { it.sizeBytes }
+        require(imageBytes <= 80L * 1024 * 1024) { "Images exceed the 80 MiB total limit" }
+        val refs = JsonArray(attachments.map { a -> buildJsonObject {
+            put("type", a.type); put("id", a.id); put("name", a.name.trim()); put("mimeType", a.mimeType.trim()); put("sizeBytes", a.sizeBytes)
+        } })
+        dispatch("message.dispatch", "message") { buildJsonObject {
+            provenance()
+            put("messageId", UUID.randomUUID().toString()); put("text", text); put("attachments", refs)
+            skillContext(text)?.let { put("context", it) }
+            put("dispatchMode", buildJsonObject { put("type", messageDispatchMode(state.value)) })
+        } }
+    }
+
+    /** Rolls the selected thread back to just before the run carrying [messageId], like T3's revert. */
+    override suspend fun rollbackToMessage(messageId: String, restoreFiles: Boolean) {
+        val checkpoint = synchronized(lifecycleLock) { checkpointFor(messageId, restoreFiles) }
+        dispatch("checkpoint.rollback", "rollback") { buildJsonObject {
+            put("restoreFiles", restoreFiles)
+            val scope = checkpoint.string("scopeId")
+            if (scope.isNotBlank()) put("scopeId", scope)
+            put("checkpointId", checkpoint.string("id"))
+        } }
+    }
+
+    /** Dispatches `thread.fork` from the run carrying [messageId] and returns the new thread id. */
+    override suspend fun forkFromMessage(messageId: String): String {
+        val target = UUID.randomUUID().toString()
+        dispatch("thread.fork", "fork") { buildJsonObject {
+            provenance()
+            put("sourceThreadId", threadIdFor(messageId))
+            put("targetThreadId", target)
+            put("sourcePoint", buildJsonObject { put("type", "run"); put("runId", runIdFor(messageId)) })
+            put("title", "Forked conversation")
+        } }
+        return target
+    }
+
+    /** Caller holds the lifecycle lock for projection reads; these helpers read the last authoritative thread projection. */
+    private fun threadIdFor(messageId: String): String = state.value.selectedThreadId ?: error("Select a thread")
+    private fun runIdFor(messageId: String): String {
+        val messages = projection["messages"] as? JsonArray ?: error("Messages are unavailable")
+        val item = messages.asSequence().mapNotNull { it as? JsonObject }.firstOrNull { it.string("id") == messageId } ?: error("Message is unavailable")
+        return item.string("runId").takeIf { it.isNotBlank() } ?: error("This message has no recorded run")
+    }
+    private fun checkpointFor(messageId: String, restoreFiles: Boolean): JsonObject =
+        selectRevertCheckpoint(projection, messageId, restoreFiles)
+
+    /**
      * T3 `dispatchThreadMessage`: while the thread works, [FollowUpMode.Queue] is `queue_after_active` and
      * [FollowUpMode.Steer] is `start_immediately` with `deliveryIntent: "steer"`, refused locally unless
      * [ClientState.canSteer]. An idle thread starts immediately either way.
@@ -2197,6 +2302,41 @@ internal fun threadTitleSeed(text: String, maxLength: Int = 50): String {
     val count = normalized.codePointCount(0, normalized.length)
     if (count <= maxLength) return normalized
     return normalized.substring(0, normalized.offsetByCodePoints(0, maxLength)) + "..."
+}
+
+/**
+ * A user message's run is R; reverting its turn restores the checkpoint captured before R, i.e. the
+ * greatest `appRunOrdinal` strictly less than the message run's ordinal. Repository/tool/provider
+ * checkpoints are excluded; without file restore, `missing`/`error` checkpoints are acceptable.
+ * Pure so it can be tested without a live session.
+ */
+internal fun selectRevertCheckpoint(projection: JsonObject, messageId: String, restoreFiles: Boolean): JsonObject {
+    val runId = (projection["messages"] as? JsonArray)
+        ?.asSequence()?.mapNotNull { it as? JsonObject }
+        ?.firstOrNull { it.string("id") == messageId }?.string("runId")
+        ?.takeIf { it.isNotBlank() } ?: error("Message is unavailable")
+    val messageRun = (projection["runs"] as? JsonArray)
+        ?.asSequence()?.mapNotNull { it as? JsonObject }
+        ?.firstOrNull { it.string("id") == runId } ?: error("This message's run is unavailable")
+    val targetOrdinal = (messageRun["ordinal"] as? JsonPrimitive)?.intOrNull ?: error("This message's run has no ordinal")
+    val checkpoints = projection["checkpoints"] as? JsonArray ?: error("No checkpoints reported by this server")
+    val scopes = (projection["checkpointScopes"] as? JsonArray).orEmpty().asSequence().mapNotNull { it as? JsonObject }.toList()
+    // T3's CheckpointScopeKind is root_run | subagent | tool | provider_thread | manual (see preview-stream.js).
+    val rootScopeIds = scopes.filter { it.string("kind") == "root_run" }
+        .mapNotNull { it.string("id").takeIf { id -> id.isNotBlank() } }.toSet()
+    // Older servers may omit checkpointScopes: trust the server to reject invalid targets rather than filtering everything out.
+    val scopesKnown = scopes.isNotEmpty()
+    return checkpoints.asSequence().mapNotNull { it as? JsonObject }
+        .filter { candidate ->
+            val scopeId = candidate.string("scopeId")
+            (!scopesKnown || scopeId in rootScopeIds) &&
+                (candidate["appRunOrdinal"] as? JsonPrimitive)?.intOrNull?.let { it < targetOrdinal } == true &&
+                candidate.string("status").let { status ->
+                    status == "ready" || (!restoreFiles && (status == "missing" || status == "error"))
+                }
+        }
+        .maxByOrNull { (it["appRunOrdinal"] as? JsonPrimitive)?.intOrNull ?: Int.MIN_VALUE }
+        ?: error("Checkpoint for this message is unavailable")
 }
 
 /** Policy applies before every environment request; redirects remain disabled on the HTTP client. */

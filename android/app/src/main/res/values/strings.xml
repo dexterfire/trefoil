@@ -349,4 +349,16 @@
     <string name="screen_sessions">Экраны</string>
     <string name="machine_switch">Сменить машину</string>
     <string name="usage_limit_left">осталось %1$s%%</string>
+    <string name="message_actions">Действия сообщения</string>
+    <string name="message_copy">Копировать сообщение</string>
+    <string name="message_revert">Откатить сообщение</string>
+    <string name="message_fork">Ответвить отсюда</string>
+    <string name="attach_files">Прикрепить файлы</string>
+    <string name="image_previous">Предыдущее изображение</string>
+    <string name="image_next">Следующее изображение</string>
+    <string name="settings_thread_density">Высота списка тредов</string>
+    <string name="density_compact">Компактный</string>
+    <string name="density_normal">Обычный</string>
+    <string name="density_detailed">Подробный</string>
+    <string name="new_thread_in_project">Новый тред в проекте %1$s</string>
 </resources>

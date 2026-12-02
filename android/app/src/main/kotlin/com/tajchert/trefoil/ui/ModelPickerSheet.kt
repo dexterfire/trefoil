@@ -207,7 +207,7 @@ internal fun ModelPickerContent(
     fun pick(option: ModelOption) {
         picked = option
         onSetModel(option)
-        if (!hasModelOptions(option, showFast)) closeSheet()
+        closeSheet()
     }
 
     val ui = PickerUi(

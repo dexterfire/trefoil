@@ -73,6 +73,17 @@ internal fun SettingsScreen(
                 onChange { it.copy(list = it.list.copy(threadOrder = ThreadOrder.Created)) }
             }
 
+            SettingsSection(stringResource(R.string.settings_thread_density))
+            RadioRow(stringResource(R.string.density_compact), preferences.list.density == ThreadDensity.Compact) {
+                onChange { it.copy(list = it.list.copy(density = ThreadDensity.Compact)) }
+            }
+            RadioRow(stringResource(R.string.density_normal), preferences.list.density == ThreadDensity.Normal) {
+                onChange { it.copy(list = it.list.copy(density = ThreadDensity.Normal)) }
+            }
+            RadioRow(stringResource(R.string.density_detailed), preferences.list.density == ThreadDensity.Detailed) {
+                onChange { it.copy(list = it.list.copy(density = ThreadDensity.Detailed)) }
+            }
+
             SettingsSection("Оформление")
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeFamily.entries.chunked(2).forEach { row ->

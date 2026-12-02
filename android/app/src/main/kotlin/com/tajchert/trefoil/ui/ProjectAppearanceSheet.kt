@@ -39,11 +39,12 @@ internal fun ProjectAppearanceSheet(
     onPickIcon: (ProjectIcon?) -> Unit,
     onPickColor: (ProjectColor?) -> Unit,
     onClose: () -> Unit,
+    projectKey: String = projectTitle,
 ) {
     val c = Tf.colors
     Column(Modifier.fillMaxWidth().background(c.sheet, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProjectTile(projectTitle, size = 34.dp, key = projectTitle, icon = icon, color = color)
+            ProjectTile(projectTitle, size = 34.dp, key = projectKey, icon = icon, color = color, useSavedAppearance = false)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(projectTitle, fontFamily = InterFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = c.text, maxLines = 1)
                 Text("Иконка и цвет", fontFamily = InterFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = c.muted)

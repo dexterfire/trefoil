@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -136,6 +137,15 @@ internal fun Conversation(
     onCancelQueued: (String) -> Unit = {}, onSteerQueued: (String) -> Unit = {}, onResumeQueue: () -> Unit = {},
     /** Dismissed prompt suggestions and how to dismiss one; the composer decides when the hint shows. */
     promptSuggestions: PromptSuggestionUi = PromptSuggestionUi(),
+    /** Phone attachment support: opened by the activity picker; the activity owns the uploaded refs. */
+    attachments: List<ChatAttachment> = emptyList(),
+    onPickFiles: (() -> Unit)? = null,
+    onRemoveAttachment: (ChatAttachment) -> Unit = {},
+    submitWithAttachments: ((ComposerSubmission, List<ChatAttachment>) -> Unit)? = null,
+    /** Actions on user messages (OpenCode Desktop parity). */
+    onCopyMessage: ((ConversationMessage) -> Unit)? = null,
+    onRollbackMessage: ((ConversationMessage, Boolean) -> Unit)? = null,
+    onForkMessage: ((ConversationMessage) -> Unit)? = null,
 ) {
     val c = Tf.colors
     // A draft hides whatever thread was previously selected; its first message creates the real thread.
@@ -196,7 +206,7 @@ internal fun Conversation(
      * user chose (the button's label or the menu entry); it is revalidated against the live state, never downgraded to a plain send.
      */
     fun submit(value: String, requested: FollowUpMode? = null): Boolean {
-        if (value.isBlank() || submitted != null || !canSend) return false
+        if ((value.isBlank() && attachments.isEmpty()) || submitted != null || !canSend) return false
         val route = routeSend(state, draft != null, requested)
         if (route == SendRoute.Refused) return false
         edited = true // the accepted send clears the stored draft; a late-loading one must not refill the composer
@@ -204,12 +214,14 @@ internal fun Conversation(
         revisionAtSend = editRevision
         submitted = value
         sentText = value
+        val pendingAttachments = attachments
         if (draft != null) send(value)
         else {
             submissionId?.let(onConsumeSendOutcome) // an earlier send the timeline already showed is superseded
             val submission = newSubmission(state, value)
             submissionId = submission.id
-            submitMessage(submission, (route as? SendRoute.FollowUp)?.mode)
+            if (pendingAttachments.isNotEmpty() && submitWithAttachments != null) submitWithAttachments(submission, pendingAttachments)
+            else submitMessage(submission, (route as? SendRoute.FollowUp)?.mode)
         }
         return true
     }
@@ -355,7 +367,8 @@ internal fun Conversation(
                                     showMetadata = if (entry.message.role == "user") {
                                         (entries.getOrNull(entries.indexOf(entry) + 1) as? ConversationEntry.Message)?.message?.role != "user"
                                     } else !entry.message.streaming && (state.activeRunId == null || (entry.message.runId != null && entry.message.runId != state.activeRunId)) &&
-                                        entry.message.id == state.messages.lastOrNull { it.role == "assistant" && it.runId == entry.message.runId }?.id)
+                                        entry.message.id == state.messages.lastOrNull { it.role == "assistant" && it.runId == entry.message.runId }?.id,
+                                    onCopyMessage = onCopyMessage, onRollbackMessage = onRollbackMessage, onForkMessage = onForkMessage)
                                 is ConversationEntry.Activities -> ProseBlock {
                                     if (entry.isSubagentGroup) SubagentActivityRows(entry.activities, state.subagents, onOpenThread, onOpenAgents)
                                     else WorkGroup(entry.activities, live = state.activeRunId != null && entry.activities.first().runId == state.activeRunId, canLoadActivity = canLoadActivity, onLoadActivity = onLoadActivity)
@@ -392,7 +405,8 @@ internal fun Conversation(
                     QuickReplies(state.requests, canSend, respond)
                     if (thread != null && thread.isProviderNativeSubagentThread()) ReadOnlySubagentBar(thread, clock, onOpenParent)
                     else ConversationComposer(state, draft, text, ::editText, submitted != null, stopPending, onSetRuntimeMode, onSetModel, onSetModelOption, onSetModelFavorite,
-                        stop = interrupt, onSend = { mode -> submit(text, mode) }, canWriteNow = rawState.canWrite, queueBusy = stopKey(state.environment?.id, state.selectedThreadId) in queueOperationKeys, onCancelQueued = onCancelQueued, onSteerQueued = onSteerQueued, onResumeQueue = onResumeQueue, promptSuggestions = promptSuggestions)
+                        stop = interrupt, onSend = { mode -> submit(text, mode) }, canWriteNow = rawState.canWrite, queueBusy = stopKey(state.environment?.id, state.selectedThreadId) in queueOperationKeys, onCancelQueued = onCancelQueued, onSteerQueued = onSteerQueued, onResumeQueue = onResumeQueue, promptSuggestions = promptSuggestions,
+                        attachments = attachments, onPickFiles = onPickFiles, onRemoveAttachment = onRemoveAttachment)
                 }
             }
         }
@@ -493,6 +507,9 @@ internal fun ConversationComposer(
     stop: () -> Unit, onSend: (FollowUpMode?) -> Unit, canWriteNow: Boolean = state.canWrite, queueBusy: Boolean = false,
     onCancelQueued: (String) -> Unit, onSteerQueued: (String) -> Unit, onResumeQueue: () -> Unit,
     promptSuggestions: PromptSuggestionUi = PromptSuggestionUi(),
+    attachments: List<ChatAttachment> = emptyList(),
+    onPickFiles: (() -> Unit)? = null,
+    onRemoveAttachment: (ChatAttachment) -> Unit = {},
 ) {
     val c = Tf.colors
     val compactHeight = LocalCompactHeight.current
@@ -618,6 +635,19 @@ internal fun ConversationComposer(
                     }
                 }
                 if (popover) ComposerSuggestionsRow(suggestions, highlight.intValue.coerceIn(suggestions.indices), ::pickSuggestion)
+                if (attachments.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        attachments.forEach { attachment ->
+                            Surface(shape = RoundedCornerShape(10.dp), color = c.s2, contentColor = c.text) {
+                                Row(Modifier.height(30.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(TfIcons.Attach, null, Modifier.size(14.dp), tint = c.muted)
+                                    Text(attachment.name, style = TrefoilType.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    TfIconButton(TfIcons.Close, "Remove ${attachment.name}", { onRemoveAttachment(attachment) }, Modifier.size(28.dp), iconSize = 14.dp, tint = c.muted)
+                                }
+                            }
+                        }
+                    }
+                }
                 BasicTextField(
                     value = value, onValueChange = ::edited, maxLines = if (compactHeight) 2 else 6,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = fieldColor), cursorBrush = SolidColor(c.accent),
@@ -639,6 +669,7 @@ internal fun ConversationComposer(
                 )
                 // Wide pane: the 48dp button and pill targets are paid for out of this row's own top and bottom padding, so the composer keeps its height.
                 Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = if (layout.wide) 2.dp else 4.dp, bottom = if (layout.wide) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onPickFiles != null) TfIconPill(TfIcons.Attach, { onPickFiles() }, enabled = state.canWrite && !state.busy, contentDescription = stringResource(R.string.attach_files))
                     ComposerPickers(state, draft, onSetRuntimeMode, onSetModel, onSetModelOption, onSetModelFavorite, Modifier.weight(1f))
                     // Wide: the two follow-up deliveries are visible next to the button instead of behind its long press.
                     if (layout.wide && button.offersAlternate && text.isNotBlank()) FollowUpChoice(button.action, state.canSteer, button.enabled, onSend)
@@ -819,8 +850,28 @@ private fun ComposerPickers(state: ClientState, draft: ThreadDraft?, onSetRuntim
         val reasoning = effortShown?.reasoning
         if (reasoning != null && effort != null) {
             val choices = reasoning.selectableChoices
-            TfIconPill(TfIcons.effort(effortBarCount(choices.indexOfFirst { it.id == effort.id }, choices.size)), { modelOpen = true },
-                enabled = enabled && state.models.isNotEmpty(), contentDescription = "${reasoning.label.ifBlank { "Reasoning" }}: ${effort.label}")
+            var effortOpen by remember { mutableStateOf(false) }
+            Box {
+                // Like OpenCode Mobile's variant chip: the chosen reasoning level is the label, not just an icon.
+                TfPill(effort.label, { effortOpen = true }, enabled = enabled && state.models.isNotEmpty(),
+                    contentDescription = "${reasoning.label.ifBlank { "Reasoning" }}: ${effort.label}")
+                DropdownMenu(effortOpen, { effortOpen = false }) {
+                    choices.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label) },
+                            trailingIcon = { if (option.id == effort.id) Icon(TfIcons.Check, "Selected", Modifier.size(18.dp)) },
+                            onClick = { effortOpen = false; onSetModelOption(reasoning.id, option.id) },
+                        )
+                    }
+                }
+            }
+        }
+        // Fast mode stays reachable after the picker closes on a model tap.
+        val fast = effortShown?.fastMode?.takeIf { enabled }
+        if (fast != null) {
+            val fastOn = fastModeOn(effortShown, if (draft != null) draft.modelOptions else state.selectedModelOptions)
+            TfIconPill(TfIcons.Bolt, { onSetModelOption(fast.id, !fastOn) }, enabled = enabled,
+                contentDescription = "${fast.label.ifBlank { stringResource(R.string.fast_mode) }}: ${if (fastOn) "on" else "off"}")
         }
         Box {
             TfIconPill(mode?.icon ?: TfIcons.Shield, { modeOpen = true }, enabled = enabled, contentDescription = "Runtime mode: ${mode?.label ?: "not set"}")

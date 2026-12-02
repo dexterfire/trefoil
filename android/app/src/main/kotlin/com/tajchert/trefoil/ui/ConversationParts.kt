@@ -46,7 +46,10 @@ import com.tajchert.trefoil.ui.adaptive.focusRing
 /* ---------- Messages ---------- */
 
 @Composable
-internal fun MessageRow(message: ConversationMessage, stacked: Boolean, showMetadata: Boolean) {
+internal fun MessageRow(message: ConversationMessage, stacked: Boolean, showMetadata: Boolean,
+                        onCopyMessage: ((ConversationMessage) -> Unit)? = null,
+                        onRollbackMessage: ((ConversationMessage, Boolean) -> Unit)? = null,
+                        onForkMessage: ((ConversationMessage) -> Unit)? = null) {
     val c = Tf.colors
     val user = message.role == "user"
     val clipboard = LocalClipboardManager.current
@@ -72,6 +75,18 @@ internal fun MessageRow(message: ConversationMessage, stacked: Boolean, showMeta
                 time?.let { Text((if (!user) "T3 · " else "") + it, Modifier.padding(top = 6.dp, end = if (user) 4.dp else 0.dp), style = TrefoilType.meta.copy(fontSize = 12.sp), color = c.muted) }
                 // Wide column: with no timestamp in front, pull the 48dp button left so its glyph lines up with the prose edge (the hit area keeps its size).
                 if (!user) Box(if (layout.wide && time == null) Modifier.offset(x = (-16).dp) else Modifier) { TfIconButton(Icons.Default.ContentCopy, stringResource(R.string.copy_response), { clipboard.setText(AnnotatedString(message.text)) }, iconSize = 15.dp, tint = c.muted) }
+            }
+        }
+        // User messages keep their actions even when stacked: otherwise Copy/Revert/Fork would be unreachable.
+        if (user && !message.streaming && (onCopyMessage != null || onRollbackMessage != null || onForkMessage != null)) {
+            var actionsOpen by remember { mutableStateOf(false) }
+            Box(Modifier.padding(top = if (showMetadata) 0.dp else 4.dp)) {
+                TfIconButton(TfIcons.More, stringResource(R.string.message_actions), { actionsOpen = true }, Modifier.size(32.dp), iconSize = 15.dp, tint = c.muted)
+                DropdownMenu(actionsOpen, { actionsOpen = false }) {
+                    onCopyMessage?.let { copy -> DropdownMenuItem(text = { Text(stringResource(R.string.message_copy)) }, leadingIcon = { Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp)) }, onClick = { actionsOpen = false; copy(message) }) }
+                    onRollbackMessage?.let { rollback -> DropdownMenuItem(text = { Text(stringResource(R.string.message_revert)) }, leadingIcon = { Icon(TfIcons.Refresh, null, Modifier.size(18.dp)) }, onClick = { actionsOpen = false; rollback(message, true) }) }
+                    onForkMessage?.let { fork -> DropdownMenuItem(text = { Text(stringResource(R.string.message_fork)) }, leadingIcon = { Icon(TfIcons.Branch, null, Modifier.size(18.dp)) }, onClick = { actionsOpen = false; fork(message) }) }
+                }
             }
         }
     }

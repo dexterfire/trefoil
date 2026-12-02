@@ -20,8 +20,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -230,14 +232,21 @@ internal fun ProjectHeader(
     onToggle: () -> Unit,
     onLongPress: () -> Unit,
     onTogglePin: () -> Unit = {},
+    onNewThread: () -> Unit = {},
 ) {
     val c = Tf.colors
-    val angle by animateFloatAsState(if (open) 90f else 0f, label = "projectFold")
     val needsYou = group.needsYou > 0
+    // A pinned project keeps its semantic marker for screen readers without a separate noisy star glyph.
     val interactive = remember { MutableInteractionSource() }
     var menu by remember { mutableStateOf(false) }
+    // The project's own colour tints a thin leading edge and a soft card background, so neighbouring projects read apart.
+    val accent = color?.let { if (Tf.colors.isDark) Color(it.darkInk) else Color(it.lightInk) } ?: c.accent
+    val cardShape = RoundedCornerShape(14.dp)
     Box(
-        Modifier.fillMaxWidth()
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp)
+            .clip(cardShape)
+            .background(if (open) c.s1 else Color.Transparent, cardShape)
+            .border(1.dp, if (open) c.line else Color.Transparent, cardShape)
             .semantics {
                 contentDescription = "Проект ${group.title}"
                 stateDescription = if (open) "Развёрнуто" else "Свёрнуто"
@@ -253,29 +262,42 @@ internal fun ProjectHeader(
                 onClick = onToggle,
             ),
     ) {
+        // Leading accent edge in the project's colour.
+        Box(Modifier.align(Alignment.CenterStart).width(3.dp).fillMaxHeight().padding(vertical = 10.dp).background(accent, RoundedCornerShape(2.dp)))
         Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)
                 .heightIn(min = 44.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ProjectTile(group.title, size = 26.dp, key = group.key, icon = icon, color = color)
-            // The name owns every dp the trailing cluster does not need: a second weighted spacer used to hold half of
-            // the free width and cut names such as "Pushka-Neshushka" to "Pushka-Nes…".
+            // Status dot lives on the badge corner (OpenCode Mobile): amber = needs you, blue = working.
+            Box {
+                ProjectTile(group.title, size = 30.dp, key = group.key, icon = icon, color = color)
+                val dot = when {
+                    group.needsYou > 0 -> c.amber
+                    group.working > 0 -> c.blue
+                    else -> null
+                }
+                if (dot != null) Box(Modifier.align(Alignment.TopEnd).size(9.dp).clip(CircleShape).background(c.sheet).padding(1.dp)) {
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(dot))
+                }
+                if (pinned) Box(Modifier.align(Alignment.BottomEnd).size(8.dp).clip(CircleShape).background(c.accent).semantics { contentDescription = "Закреплённый проект" })
+            }
+            Spacer(Modifier.width(10.dp))
+            // The name owns every dp the trailing cluster does not need.
             Text(
                 group.title, Modifier.weight(1f),
                 fontFamily = InterFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp,
                 color = if (group.project == null) c.muted else c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (group.needsYou > 0) ProjectCount(group.needsYou, c.amber)
-                if (group.working > 0) ProjectCount(group.working, c.blue)
-            }
-            if (pinned) Icon(TfIcons.StarFilled, "Закреплённый проект", Modifier.size(13.dp), tint = c.muted.copy(alpha = .8f))
-            Text(group.threads.size.toString(), fontFamily = InterFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = c.muted.copy(alpha = .8f))
+            // Compact counts only while relevant; no empty rows, no zero noise.
+            if (group.needsYou > 0) ProjectCount(group.needsYou, c.amber)
+            if (group.working > 0) ProjectCount(group.working, c.blue)
+            Spacer(Modifier.width(4.dp))
+            // Quick "+" starts a thread in this project directly.
+            TfIconButton(TfIcons.Plus, stringResource(R.string.new_thread_in_project, group.title), onNewThread, Modifier.size(40.dp), iconSize = 18.dp, tint = c.accent)
             Box {
-                TfIconButton(TfIcons.More, "Меню проекта", { menu = true }, iconSize = 16.dp, tint = c.muted)
+                TfIconButton(TfIcons.More, "Меню проекта", { menu = true }, Modifier.size(36.dp), iconSize = 16.dp, tint = c.muted)
                 ProjectMenu(open, pinned, menu, { menu = it }, onToggle, onTogglePin, onLongPress)
             }
         }
@@ -386,18 +408,23 @@ internal fun threadRowTime(thread: ThreadSummary, now: Long): String {
 @Composable
 internal fun ThreadRow(state: ClientState, thread: ThreadSummary, now: Long, selected: Boolean,
                        onAction: (ThreadTarget, ThreadAction, String?) -> Unit, replyDraft: ComposerDraft? = null,
+                       density: ThreadDensity = ThreadDensity.Normal,
                        select: () -> Unit) {
     val c = Tf.colors
     val indicator = threadIndicator(thread)
     val mark = threadRowMark(thread)
     val title = thread.title.ifBlank { "Без названия" }
     val compact = LocalCompactHeight.current
+    // Density controls how much of the row is shown: one line, title + preview, or the full meta block.
+    val showPreview = density != ThreadDensity.Compact
+    val showMeta = density != ThreadDensity.Compact && !compact
+    val titleLines = if (density == ThreadDensity.Detailed) 2 else 1
     var menu by remember { mutableStateOf(false) }
     var menuOffset by remember { mutableStateOf(RowMenuOffset) }
     val hasMenu = state.environment != null
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val density = LocalDensity.current
+    val localDensity = LocalDensity.current
     fun openMenu(offset: DpOffset = RowMenuOffset) { menuOffset = offset; menu = true }
     Box {
         // Selected and hovered rows are a 12dp container inset 8dp from the list edges; the content keeps its 20dp inset.
@@ -407,47 +434,51 @@ internal fun ThreadRow(state: ClientState, thread: ThreadSummary, now: Long, sel
                 if (hasMenu) customActions = listOf(CustomAccessibilityAction("Действия для ${thread.title}") { openMenu(); true })
             }
             .hoverable(hover)
-            .then(if (hasMenu) Modifier.pointerInput(density) { openMenuOnSecondaryPress(density) { offset -> openMenu(offset) } } else Modifier)
+            .then(if (hasMenu) Modifier.pointerInput(localDensity) { openMenuOnSecondaryPress(localDensity) { offset -> openMenu(offset) } } else Modifier)
             .focusRing().handPointer().combinedClickable(interactionSource = hover, indication = LocalIndication.current, onClickLabel = "Открыть тред", onLongClickLabel = if (hasMenu) "Действия с тредом" else null,
                 onLongClick = if (hasMenu) ({ openMenu() }) else null, onClick = select)) {
             // A grouped row has no tile of its own: the project heading already carries it, so the text starts at the
             // row's 20dp inset and owns the full width of the list.
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                 .background(when { selected -> c.s2; hovered -> c.s2.copy(alpha = .55f); else -> Color.Transparent }, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
+                .padding(horizontal = 12.dp, vertical = when (density) {
+                    ThreadDensity.Compact -> if (compact) 6.dp else 8.dp
+                    ThreadDensity.Normal -> if (compact) 8.dp else 10.dp
+                    ThreadDensity.Detailed -> if (compact) 8.dp else 12.dp
+                }),
                 verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    // The title owns the row's full width and wraps to a second line before it is shortened; the time stays
-                    // on the first line so a wrapped title never pushes it away.
+                    // Title sits on the start edge; status and time sit on the opposite edge of the same line.
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(title, Modifier.weight(1f), style = TrefoilType.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(title, Modifier.weight(1f), style = TrefoilType.rowTitle, color = c.text, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
                         // Centred on the title's 22sp first line, not on two-line blocks.
                         RowTime(thread, indicator, mark, now, Modifier.padding(top = 2.dp))
                     }
-                    val preview = thread.latestMessage.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-                    val needs = indicator.kind in setOf("attention", "input")
-                    // An unsent reply replaces the latest message unless the thread is open (its composer shows the text).
-                    val draftLine = replyDraft?.takeIf { !selected }?.let(::draftFirstLine)
-                    when {
-                        draftLine != null && needs -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(indicator.label, style = TrefoilType.preview, color = c.amber, maxLines = 1, softWrap = false)
-                            Text(" · ", style = TrefoilType.preview, color = c.muted, maxLines = 1)
-                            DraftPreview(draftLine, Modifier.weight(1f, fill = false))
+                    if (showPreview) {
+                        val preview = thread.latestMessage.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
+                        val needs = indicator.kind in setOf("attention", "input")
+                        // An unsent reply replaces the latest message unless the thread is open (its composer shows the text).
+                        val draftLine = replyDraft?.takeIf { !selected }?.let(::draftFirstLine)
+                        when {
+                            draftLine != null && needs -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(indicator.label, style = TrefoilType.preview, color = c.amber, maxLines = 1, softWrap = false)
+                                Text(" · ", style = TrefoilType.preview, color = c.muted, maxLines = 1)
+                                DraftPreview(draftLine, Modifier.weight(1f, fill = false))
+                            }
+                            draftLine != null -> DraftPreview(draftLine)
+                            // A waiting thread always names what it wants; the label keeps its width and the preview gives way.
+                            needs -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(indicator.label, style = TrefoilType.preview, color = c.amber, maxLines = 1, softWrap = false)
+                                if (preview != null) Text(" · $preview", Modifier.weight(1f, fill = false), style = TrefoilType.preview, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            preview != null -> Text(preview, style = TrefoilType.preview, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            indicator.kind == "error" -> Text(indicator.label, style = TrefoilType.preview, color = c.red, maxLines = 1)
                         }
-                        draftLine != null -> DraftPreview(draftLine)
-                        // A waiting thread always names what it wants; the label keeps its width and the preview gives way.
-                        needs -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(indicator.label, style = TrefoilType.preview, color = c.amber, maxLines = 1, softWrap = false)
-                            if (preview != null) Text(" · $preview", Modifier.weight(1f, fill = false), style = TrefoilType.preview, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        preview != null -> Text(preview, style = TrefoilType.preview, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        indicator.kind == "error" -> Text(indicator.label, style = TrefoilType.preview, color = c.red, maxLines = 1)
                     }
-                    // Inside a project group the project name is already the heading, so the meta line keeps only the branch
-                    // and the agent marks; with neither, the row keeps its two lines and no empty third one.
+                    // Detailed density keeps the branch on the start edge and the agent marks on the opposite edge.
                     val branch = thread.branch?.takeIf { it.isNotBlank() }
                     val providers = threadProviders(thread, state.providers)
-                    if (!compact && (branch != null || providers.isNotEmpty())) Row(Modifier.padding(top = 6.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (showMeta && (branch != null || providers.isNotEmpty())) Row(Modifier.padding(top = 6.dp).heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (branch != null) {
                                 Icon(TfIcons.Branch, null, Modifier.size(14.dp), tint = c.muted)

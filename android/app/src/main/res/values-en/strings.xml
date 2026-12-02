@@ -347,4 +347,16 @@
     <string name="screen_sessions">Screens</string>
     <string name="machine_switch">Switch machine</string>
     <string name="usage_limit_left">%1$s%% left</string>
+    <string name="message_actions">Message actions</string>
+    <string name="message_copy">Copy message</string>
+    <string name="message_revert">Revert message</string>
+    <string name="message_fork">Fork from here</string>
+    <string name="attach_files">Attach files</string>
+    <string name="image_previous">Previous image</string>
+    <string name="image_next">Next image</string>
+    <string name="settings_thread_density">Thread list height</string>
+    <string name="density_compact">Compact</string>
+    <string name="density_normal">Normal</string>
+    <string name="density_detailed">Detailed</string>
+    <string name="new_thread_in_project">New thread in %1$s</string>
 </resources>

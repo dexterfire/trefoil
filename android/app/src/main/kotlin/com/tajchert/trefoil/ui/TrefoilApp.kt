@@ -178,6 +178,13 @@ fun TrefoilApp(
     stoppedForwards: Map<String, StoppedForwardNotice> = emptyMap(),
     onDismissStoppedForwards: (environmentId: String) -> Unit = {},
     start: ShellStart = ShellStart(),
+    attachments: List<ChatAttachment> = emptyList(),
+    onPickFiles: (() -> Unit)? = null,
+    onRemoveAttachment: (ChatAttachment) -> Unit = {},
+    submitWithAttachments: ((ComposerSubmission, List<ChatAttachment>) -> Unit)? = null,
+    onCopyMessage: ((ConversationMessage) -> Unit)? = null,
+    onRollbackMessage: ((ConversationMessage, Boolean) -> Unit)? = null,
+    onForkMessage: ((ConversationMessage) -> Unit)? = null,
 ) {
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     // Brightness is an explicit setting: "System" is the only mode that follows the device.
@@ -253,6 +260,9 @@ fun TrefoilApp(
         var creating by rememberSaveable { mutableStateOf(false) }
         // Project of the draft row that opened the sheet; null when opened from "+".
         var creatingProject by rememberSaveable { mutableStateOf<String?>(null) }
+        // Last project the user actually opened a thread in: "+" starts a session there, as the desktop client does.
+        var lastOpenedProjectId by rememberSaveable(state.environment?.id) { mutableStateOf<String?>(null) }
+        val newThreadInLastProject: () -> Unit = { creatingProject = lastOpenedProjectId; creating = true }
         val uiScope = rememberCoroutineScope()
         val discardDraft: (com.tajchert.trefoil.core.session.ComposerDraft) -> Unit = { discarded ->
             // The token restores only while nothing replaced the draft meanwhile.
@@ -305,7 +315,11 @@ fun TrefoilApp(
             }
         }
         val cancelDraft: () -> Unit = { if (draft != null) onCancelDraft() }
-        val select: (String) -> Unit = { cancelDraft(); onSelectThread(it); showThread = true }
+        val select: (String) -> Unit = { id ->
+            cancelDraft()
+            state.threads.firstOrNull { it.id == id }?.projectId?.let { lastOpenedProjectId = it }
+            onSelectThread(id); showThread = true
+        }
         var showAgents by rememberSaveable { mutableStateOf(false) }
         val selectedThread = state.threads.firstOrNull { it.id == state.selectedThreadId }
         val roster = remember(state.runs, state.subagents) { if (state.subagents.isEmpty()) null else subagentRoster(state.runs, state.subagents) }
@@ -435,7 +449,7 @@ fun TrefoilApp(
         // The host wraps the snackbar unscaled; its bounds count only while a message is current, so floating actions start back down as it fades.
         var snackbarHostBounds by remember { mutableStateOf<Rect?>(null) }
         val snackbarBounds = remember { derivedStateOf { snackbarHostBounds?.takeIf { snackbar.currentSnackbarData != null } } }
-        CompositionLocalProvider(LocalSnackbarBounds provides snackbarBounds, LocalShortcutRegistry provides shortcutHost.registry) {
+        CompositionLocalProvider(LocalSnackbarBounds provides snackbarBounds, LocalShortcutRegistry provides shortcutHost.registry, LocalProjectAppearances provides preferences.list.projectAppearances()) {
         // The snackbar host is drawn inside the window box below, last, so it can follow a hinge.
         Scaffold(containerColor = c.bg, contentColor = c.text, contentWindowInsets = WindowInsets(0)) { padding ->
             // The window decides how many panes exist; every screen sizes itself from the container it is given.
@@ -496,7 +510,7 @@ fun TrefoilApp(
                 }
                 val navModel = ShellNavModel(state, savedEnvironments, machineProbes, shell, destination, browserHosted, needsYou,
                     onThreads = { navigate(ShellDestination.Threads); onClosePortBrowser() },
-                    onNewThread = { creatingProject = null; creating = true },
+                    onNewThread = newThreadInLastProject,
                     onShortcuts = { shortcutsOpen = true },
                     onSelectMachine = { navigate(ShellDestination.Threads); showThread = false; onConnect(it) })
                 // "Show thread list": a list the panel replaced comes back by closing the panel; a collapsed one by expanding it.
@@ -540,7 +554,7 @@ fun TrefoilApp(
                     bindings[ShortcutId.ShowShortcuts] = { shortcutsOpen = true; true }
                     // Escape is system Back: the same dispatcher, so the same stack. With nothing enabled the activity would finish, so Escape stays unhandled.
                     bindings[ShortcutId.Dismiss] = { backDispatcher?.takeIf { it.hasEnabledCallbacks() }?.let { it.onBackPressed(); true } ?: false }
-                    if (navModel.entries.newThreadEnabled) bindings[ShortcutId.NewThread] = { creatingProject = null; creating = true; true }
+                    if (navModel.entries.newThreadEnabled) bindings[ShortcutId.NewThread] = { newThreadInLastProject(); true }
                     bindings[ShortcutId.NextThread] = { stepThread(1) }
                     bindings[ShortcutId.PreviousThread] = { stepThread(-1) }
                     if (live) bindings[ShortcutId.NextNeedsYou] = {
@@ -578,7 +592,7 @@ fun TrefoilApp(
                 val list: @Composable (Modifier) -> Unit = { modifier ->
                     Box(modifier.statusBarsPadding().then(if (twoPane) Modifier.paneGroup("Thread list", PaneOrder.List).then(trackFocus(PaneFocus.List)) else Modifier)) {
                         conversationState.SaveableStateProvider("thread-list:${state.environment?.id}") {
-                            ThreadList(state, listSelect, { creatingProject = null; creating = true }, onThreadAction,
+                            ThreadList(state, listSelect, newThreadInLastProject, onThreadAction,
                                 selectedId = if (twoPane && draft == null) state.selectedThreadId else null,
                                 shell = shell,
                                 isRefreshing = isRefreshing, onRefresh = onRefresh,
@@ -587,7 +601,8 @@ fun TrefoilApp(
                                 banner = { if (!twoPane) ConnectionBanner(state, onReconnect) }, chrome = listChrome,
                                 preferences = preferences.list,
                                 onPreferencesChange = { transform -> onPreferencesChange { it.copy(list = transform(it.list)) } },
-                                onEditProject = { id -> editingProject = id })
+                                onEditProject = { id -> editingProject = id },
+                                onCreateInProject = { id -> creatingProject = id; creating = true })
                         }
                     }
                 }
@@ -599,9 +614,11 @@ fun TrefoilApp(
                             conversationState.SaveableStateProvider("${state.environment?.id}:${if (draft != null) draftComposerKey(draft) else state.selectedThreadId}") {
                                 if (twoPane && draft == null && state.selectedThreadId == null) EmptyDetail(
                                     needsYou = if (state.connection == ConnectionStatus.Connected) needsYouThreads else emptyList(),
-                                    newThreadEnabled = navModel.entries.newThreadEnabled, onOpenThread = select, onNewThread = { creatingProject = null; creating = true },
+                                    newThreadEnabled = navModel.entries.newThreadEnabled, onOpenThread = select, onNewThread = newThreadInLastProject,
                                     leading = if (listHidden) ({ ShowThreadListButton(otherNeedsYou, showList) }) else null,
                                 ) else Conversation(state, onSend, onStop, onRespond, submitMessage = onSubmitMessage, sendOutcomes = sendOutcomes, sendsInFlight = sendsInFlight, onConsumeSendOutcome = onConsumeSendOutcome, stopPendingKeys = stopPendingKeys, queueOperationKeys = queueOperationKeys, onCancelQueued = onCancelQueued, onSteerQueued = onSteerQueued, onResumeQueue = onResumeQueue, onLoadActivity = onLoadActivity, composerDrafts = composerDrafts, promptSuggestions = promptSuggestions, fileDownloadUi = fileDownloadUi,
+                                     attachments = attachments, onPickFiles = onPickFiles, onRemoveAttachment = onRemoveAttachment, submitWithAttachments = submitWithAttachments,
+                                     onCopyMessage = onCopyMessage, onRollbackMessage = onRollbackMessage, onForkMessage = onForkMessage,
                                     draft = draft, onSetRuntimeMode = onSetRuntimeMode, onSetModel = onSetModel, onSetModelOption = onSetModelOption, onSetModelFavorite = onSetModelFavorite, sendFailed = sendFailed,
                                     onBack = if (backParent != null) ({ select(backParent.id) }) else if (twoPane) null else ({ cancelDraft(); showThread = false }),
                                     onOpenParent = parentThread?.let { p -> { select(p.id) } },
@@ -761,7 +778,7 @@ fun TrefoilApp(
             val icon = ProjectIcon.byId(preferences.list.projectIcons[id])
             val color = ProjectColor.byId(preferences.list.projectColors[id])
             ProjectAppearanceDialog(
-                title = project?.title ?: NoProjectTitle, icon = icon, color = color,
+                title = project?.title ?: NoProjectTitle, projectKey = id, icon = icon, color = color,
                 onPickIcon = { picked -> onPreferencesChange { it.copy(list = it.list.withProjectIcon(id, picked?.id)) } },
                 onPickColor = { picked -> onPreferencesChange { it.copy(list = it.list.withProjectColor(id, picked?.id)) } },
             ) { editingProject = null }
@@ -785,6 +802,7 @@ private fun ShellDestinationSettings(
 @Composable
 private fun ProjectAppearanceDialog(
     title: String,
+    projectKey: String,
     icon: ProjectIcon?,
     color: ProjectColor?,
     onPickIcon: (ProjectIcon?) -> Unit,
@@ -793,7 +811,7 @@ private fun ProjectAppearanceDialog(
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).wrapContentHeight(), contentAlignment = Alignment.Center) {
-            ProjectAppearanceSheet(title, icon, color, onPickIcon, onPickColor, onClose)
+            ProjectAppearanceSheet(title, icon, color, onPickIcon, onPickColor, onClose, projectKey = projectKey)
         }
     }
 }

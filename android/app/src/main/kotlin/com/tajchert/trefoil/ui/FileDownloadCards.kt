@@ -38,8 +38,12 @@ internal val LocalFileDownloadUi = staticCompositionLocalOf { FileDownloadUi() }
 internal fun MessageFileCards(message: ConversationMessage, modifier: Modifier = Modifier) {
     val files = remember(message) { if (message.streaming) emptyList() else message.remoteFiles() }
     if (files.isEmpty()) return
+    val images = files.filter { it.isInlineImage() }
+    val others = files.filterNot { it.isInlineImage() }
     Column(modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        files.forEach { reference -> key(reference.identity) { InlineOrCard(reference) } }
+        if (images.size >= 2) InlineGallery(images)
+        else images.forEach { reference -> key(reference.identity) { InlineOrCard(reference) } }
+        others.forEach { reference -> key(reference.identity) { DownloadFileCard(reference) } }
     }
 }
 

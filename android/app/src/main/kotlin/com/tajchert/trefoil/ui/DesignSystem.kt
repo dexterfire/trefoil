@@ -218,19 +218,22 @@ internal fun projectPaletteIndex(key: String): Int = abs(key.hashCode() % tileDa
 @Composable
 internal fun ProjectTile(
     title: String, modifier: Modifier = Modifier, size: Dp = 40.dp, key: String = title, capFontScale: Boolean = false,
-    icon: ProjectIcon? = null, color: ProjectColor? = null,
+    icon: ProjectIcon? = null, color: ProjectColor? = null, useSavedAppearance: Boolean = true,
 ) {
     val dark = Tf.colors.isDark
+    val saved = if (useSavedAppearance) LocalProjectAppearances.current[key] else null
+    val resolvedIcon = icon ?: saved?.icon
+    val resolvedColor = color ?: saved?.color
     val (fallbackBg, fallbackFg) = (if (dark) tileDark else tileLight)[projectPaletteIndex(key)]
     val radius = when { size >= 36.dp -> 12.dp; size >= 24.dp -> 7.dp; else -> 6.dp }
     val base = when { size >= 36.dp -> 13.sp; size >= 24.dp -> 10.sp; else -> 9.sp }
     val fontSize = if (capFontScale) with(LocalDensity.current) { minOf(base.toDp(), 14.dp).toSp() } else base
-    val background = color?.background(dark) ?: Color(fallbackBg)
+    val background = resolvedColor?.background(dark) ?: Color(fallbackBg)
     // A chosen colour replaces the palette's background but keeps its own contrast: light hues take dark ink and vice versa.
-    val foreground = color?.let { pickForeground(it, dark) } ?: Color(fallbackFg)
+    val foreground = resolvedColor?.let { pickForeground(it, dark) } ?: Color(fallbackFg)
     Box(modifier.size(size).background(background, RoundedCornerShape(radius)), contentAlignment = Alignment.Center) {
-        if (icon != null) {
-            Icon(icon.vector(), contentDescription = null, modifier = Modifier.size(size * .55f), tint = foreground)
+        if (resolvedIcon != null) {
+            Icon(resolvedIcon.vector(), contentDescription = null, modifier = Modifier.size(size * .55f), tint = foreground)
         } else {
             Text(projectInitials(title), color = foreground, fontSize = fontSize, fontWeight = FontWeight.Bold, fontFamily = InterFamily, letterSpacing = 0.02.sp, maxLines = 1, softWrap = !capFontScale)
         }

@@ -1,5 +1,6 @@
 package com.tajchert.trefoil.ui
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -13,6 +14,14 @@ import androidx.compose.ui.unit.dp
  * deterministic initial-and-palette look, so existing projects are unchanged until the user picks something.
  */
 internal data class ProjectAppearance(val icon: ProjectIcon? = null, val color: ProjectColor? = null)
+
+/** Project icons and colours keyed by project id, provided at the app root so every [ProjectTile] matches. */
+internal val LocalProjectAppearances = compositionLocalOf<Map<String, ProjectAppearance>> { emptyMap() }
+
+internal fun ListPreferences.projectAppearances(): Map<String, ProjectAppearance> =
+    (projectIcons.keys + projectColors.keys).associateWith { id ->
+        ProjectAppearance(ProjectIcon.byId(projectIcons[id]), ProjectColor.byId(projectColors[id]))
+    }
 
 /**
  * The glyph set offered for projects. Stroke icons drawn on the same 24x24 grid as [TfIcons], so they read as one family

@@ -266,6 +266,7 @@ internal fun ThreadList(
     preferences: ListPreferences = ListPreferences(),
     onPreferencesChange: ((ListPreferences) -> ListPreferences) -> Unit = {},
     onEditProject: (String) -> Unit = {},
+    onCreateInProject: (String) -> Unit = {},
 ) {
     var query by rememberSaveable(state.environment?.id) { mutableStateOf("") }
     var searching by rememberSaveable(state.environment?.id) { mutableStateOf(false) }
@@ -419,11 +420,12 @@ internal fun ThreadList(
                                     prefs.copy(pinnedProjects = pins)
                                 }
                             },
+                            onNewThread = { onCreateInProject(group.key) },
                         )
                     }
                     if (open) items(visible, key = { "thread:${group.key}:${it.id}" }, contentType = { "thread" }) { thread ->
                         ThreadRow(state, thread, now, selected = thread.id == selectedId, onAction = onAction,
-                            replyDraft = composerDrafts.drafts[ComposerDraftKey.Reply(state.environment?.id.orEmpty(), thread.id)]?.takeIf { it.hasContent() }) { select(thread.id) }
+                            replyDraft = composerDrafts.drafts[ComposerDraftKey.Reply(state.environment?.id.orEmpty(), thread.id)]?.takeIf { it.hasContent() }, density = preferences.density) { select(thread.id) }
                     }
                 }
             }

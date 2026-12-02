@@ -69,6 +69,31 @@ internal fun InlineOrCard(reference: RemoteFileReference, modifier: Modifier = M
     }
 }
 
+/** A grid of inline images in one message (OpenCode Mobile style), loading each through the same authenticated loader. */
+@Composable
+internal fun InlineGallery(references: List<RemoteFileReference>, modifier: Modifier = Modifier) {
+    val ui = LocalFileDownloadUi.current
+    val loader = ui.imageLoader
+    val environment = ui.environmentId
+    val thread = ui.threadId
+    if (loader == null || environment == null || thread == null || references.size < 2) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) { references.forEach { InlineOrCard(it) } }
+        return
+    }
+    var loaded by remember(references.map { it.identity }, environment, thread) { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
+    LaunchedEffect(references.map { it.identity }, environment, thread, ui.canDownload) {
+        if (!ui.canDownload) return@LaunchedEffect
+        val fetched = references.mapNotNull { reference ->
+            loader.cached(reference, environment, thread)?.let { reference.identity to it }
+                ?: loader.load(reference, environment, thread)?.let { reference.identity to it }
+        }.toMap()
+        loaded = fetched
+    }
+    val images = references.mapNotNull { reference -> loaded[reference.identity]?.let { TimelineImage(reference.fileName, it) } }
+    if (images.size >= 2) TimelineImageGrid(images, modifier)
+    else Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) { references.forEach { InlineOrCard(it) } }
+}
+
 /** Stateless placeholder shown while an inline image is fetched. */
 @Composable
 internal fun InlineImageLoading(canDownload: Boolean, modifier: Modifier = Modifier) {
