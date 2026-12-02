@@ -1,208 +1,228 @@
 <div align="center">
 
-# ☘️ Trefoil
+<sub>[**🇷🇺 Русский**](README.md) · [🇬🇧 English](README.en.md)</sub>
 
-### T3 Code, within reach.
+# ☘️ Trefoil Plus
 
-A native Android client for [T3 Code](https://github.com/pingdotgg/t3code): check on your agents, answer approvals and keep threads moving from your phone.
+### T3 Code — в кармане.
 
-[![Latest release](https://img.shields.io/github/v/release/tajchert/trefoil?label=release&color=2e7d32)](https://github.com/tajchert/trefoil/releases/latest)
+Нативный Android-клиент для [T3 Code](https://github.com/pingdotgg/t3code). Следите за агентами, отвечайте на подтверждения и двигайте треды с телефона — ноутбук не нужен.
+
+[![Последний релиз](https://img.shields.io/github/v/release/dexterfire/trefoil-plus?label=release&color=2e7d32)](https://github.com/dexterfire/trefoil-plus/releases/latest)
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84?logo=android&logoColor=white)
 ![Kotlin · Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?logo=kotlin&logoColor=white)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Лицензия: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Форк Trefoil](https://img.shields.io/badge/fork-tajchert%2Ftrefoil-8957e5)](https://github.com/tajchert/trefoil)
 
-**[⬇️ Download the APK](https://github.com/tajchert/trefoil/releases/latest)** · [Release notes](https://github.com/tajchert/trefoil/releases) · [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+**[⬇️ Скачать APK](https://github.com/dexterfire/trefoil-plus/releases/latest)** · [Релизы](https://github.com/dexterfire/trefoil-plus/releases) · [Русская сборка «Plus»](#plus) · [Статус реализации](docs/IMPLEMENTATION_STATUS.md)
 
 <br>
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/threads.png" width="260" alt="Thread list with Grok, Antigravity, Claude, Codex, Cursor and OpenCode threads grouped into Needs you, Working and Recent"></td>
-    <td align="center"><img src="docs/screenshots/orchestration.png" width="260" alt="Claude Fable running Codex, Grok, Antigravity and Claude subagents in one turn"></td>
-    <td align="center"><img src="docs/screenshots/agents.png" width="260" alt="Agents sheet listing each subagent with its provider, model and reasoning effort"></td>
+    <td align="center"><img src="docs/screenshots/threads.png" width="260" alt="Список тредов Grok, Antigravity, Claude, Codex, Cursor и OpenCode, сгруппированный в «Требует вас», «Работает» и «Недавние»"></td>
+    <td align="center"><img src="docs/screenshots/orchestration.png" width="260" alt="Claude Fable запускает субагентов Codex, Grok, Antigravity и Claude в одном ходе"></td>
+    <td align="center"><img src="docs/screenshots/agents.png" width="260" alt="Лист агентов: провайдер, модель и уровень рассуждений каждого субагента"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Every provider, one list</b></sub></td>
-    <td align="center"><sub><b>Fable orchestrating subagents</b></sub></td>
-    <td align="center"><sub><b>Agents across providers</b></sub></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/approval.png" width="260" alt="A Grok command approval card with Allow and Deny"></td>
-    <td align="center"><img src="docs/screenshots/usage.png" width="260" alt="Limits for Claude, Codex, Cursor and Antigravity"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Approvals</b></sub></td>
-    <td align="center"><sub><b>Limits, Antigravity included</b></sub></td>
+    <td align="center"><sub><b>Все провайдеры в одном списке</b></sub></td>
+    <td align="center"><sub><b>Fable оркестрирует субагентами</b></sub></td>
+    <td align="center"><sub><b>Агенты любых провайдеров</b></sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/tablet.png" width="780" alt="Tablet layout with the navigation rail, the thread list and a conversation waiting for a command approval side by side"></td>
+    <td align="center"><img src="docs/screenshots/approval.png" width="260" alt="Карточка подтверждения команды Grok с кнопками «Разрешить» и «Отклонить»"></td>
+    <td align="center"><img src="docs/screenshots/usage.png" width="260" alt="Лимиты Claude, Codex, Cursor и Antigravity"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Tablets: rail, threads and conversation together</b></sub></td>
+    <td align="center"><sub><b>Подтверждения</b></sub></td>
+    <td align="center"><sub><b>Лимиты, включая Antigravity</b></sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/foldable.png" width="410" alt="Unfolded foldable with the thread list beside the threads that need you"></td>
+    <td align="center"><img src="docs/screenshots/tablet.png" width="780" alt="Планшет: рейл навигации, список тредов и разговор, ждущий подтверждения команды, рядом"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Foldables: two panes when unfolded</b></sub></td>
+    <td align="center"><sub><b>Планшеты: рейл, треды и разговор одновременно</b></sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/foldable.png" width="410" alt="Разложенный складной телефон: список тредов рядом с тредами, которые ждут вас"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Складные: две панели в разложенном виде</b></sub></td>
   </tr>
 </table>
 
 </div>
 
-## ✨ Highlights
+## 💡 Что это простыми словами
 
-- 🔐 **Connect your way.** SSH with password or private key, direct HTTPS pairing, or T3 Connect routes. No public endpoint or Tailscale needed over SSH.
-- 🧵 **Your threads, at a glance.** Searchable shelves for Needs you, pinned, working, snoozed, settled and archived threads, with provider icons and live work timers.
-- 💬 **Full conversations.** Collapsible work groups, command, file and search activity, Markdown, copy controls and inline images.
-- ⚡ **Steer running agents.** Send, steer or queue follow-ups while an agent works, stop a turn, and answer approvals and questions.
-- 🖥️ **Remote screens.** Watch and control browser tabs and attached devices, with an immersive full-screen mode.
-- 🌐 **Dev servers.** Open servers running on the host in an in-app browser, or forward them to your phone's `localhost`.
-- 📊 **Limits and usage.** Provider limits, cost and token usage, plus a home-screen widget.
-- 🌗 **Made for Android.** Phone, tablet and foldable layouts, keyboard shortcuts, light and dark themes, encrypted drafts and credentials.
+T3 Code — это приложение для компьютера, в котором работают AI-агенты: Claude, Codex, Grok, Cursor, OpenCode, Antigravity. Они пишут код, запускают команды и время от времени просят разрешение — «можно выполнить эту команду?».
+
+**Trefoil Plus** — пульт к этому компьютеру в вашем Android-телефоне. Вы видите все треды, читаете ответы агентов, отвечаете на подтверждения и отправляете новые задачи. Агент продолжает работать на вашей машине, даже когда приложение закрыто.
+
+Ни аккаунтов, ни облака посередине: телефон говорит с вашим T3-сервером напрямую — по SSH, по прямой ссылке привязки или через T3 Connect.
+
+## ✨ Возможности
+
+- 🔐 **Подключение как удобно.** SSH с паролем или ключом, прямая привязка по HTTPS, маршруты T3 Connect. Публичный адрес или Tailscale для SSH не нужны.
+- 🧵 **Все треды на виду.** Полки «Требует вас», закреплённые, работающие, отложенные, завершённые и архивные — с иконками провайдеров и живыми таймерами.
+- 💬 **Полные разговоры.** Сворачиваемые группы шагов, активность команд, файлов и поиска, Markdown, копирование и картинки прямо в ленте.
+- ⚡ **Управление на ходу.** Отправить, перехватить (steer) или поставить в очередь, остановить ход, ответить на подтверждения и вопросы агента.
+- 🖥️ **Удалённые экраны.** Смотреть и управлять вкладками браузера и подключёнными устройствами, в том числе в полный экран.
+- 🌐 **Dev-серверы.** Открыть сервер с хоста во встроенном браузере или пробросить порт на `localhost` телефона.
+- 📊 **Лимиты и расход.** Лимиты провайдеров, стоимость и токены — плюс виджет на домашнем экране.
+- 🌗 **Сделано для Android.** Телефоны, планшеты и складные, горячие клавиши, светлая и тёмная темы, шифрованные черновики и учётные данные.
 
 > [!NOTE]
-> **Early release.** Attachment uploads, full Markdown, diffs, shell terminals, remote push notifications, T3 Connect relay sign-in and iOS are still planned. Some provider requests need another T3 client. See [current limits](docs/IMPLEMENTATION_STATUS.md).
+> **Ранний релиз.** Загрузка вложений, полный Markdown, диффы, терминалы, удалённые пуш-уведомления, вход в релей T3 Connect и iOS пока в планах. См. [текущие ограничения](docs/IMPLEMENTATION_STATUS.md).
 
-## 🚀 Get started
+<a id="plus"></a>
 
-1. Install the [signed release APK](https://github.com/tajchert/trefoil/releases/latest) on Android **10 or newer**.
-2. Make sure T3 Code is installed and running on your machine. Trefoil never installs, updates or restarts it.
-3. Open Trefoil and connect with one of the options below.
+## 🧬 Чем «Plus» отличается от Trefoil
 
-### 🔑 Over SSH
+Trefoil Plus — это форк [Trefoil](https://github.com/tajchert/trefoil), заточенный под русскоязычного пользователя и собственные сборки:
 
-Choose **Connect over SSH**, enter the host or IP, your SSH username and a password or private key, then verify the server fingerprint. Trefoil finds the running T3 server, gets its pairing credential and carries all HTTP and WebSocket traffic inside SSH.
+| Что | Как |
+|---|---|
+| 🇷🇺 **Русский по умолчанию** | Каждая строка интерфейса — в ресурсах: `values/` по-русски, `values-en/` — английский дубль. Язык на уровне приложения на Android 13+, [подробности](docs/LOCALIZATION.md). |
+| 📦 **Отдельное приложение** | Свой `applicationId` (`com.tajchert.trefoil.plus`) и имя «Trefoil Plus»: ставится рядом с оригинальным Trefoil и никогда его не обновляет. Свои данные, виджеты и ярлыки. |
+| 🗂️ **Проекты как папки** | Треды группируются по проектам, у каждого проекта свой цвет и иконка — список читается глазами, а не поиском. |
+| ⌨️ **Поиск скиллов в композере** | Подсказки по всем именам скиллов, управление стрелками и Enter — без мыши и тапа по списку. |
+| 🤖 **APK на каждый пуш** | CI собирает подписанный APK и обновляет [rolling-релиз «Latest build»](https://github.com/dexterfire/trefoil-plus/releases/tag/latest-build) — свежая сборка всегда в один тап. |
+| ✅ **Защита от регрессий** | Guard-тест на строковые литералы в UI, скриншот-эталоны Compose, стабилизированные тесты соединения. |
 
-- Saving login credentials is optional; without it, reconnecting asks again.
-- Advanced settings support a custom T3 data directory and executable.
-- A changed SSH host key blocks authentication.
+## 🧾 Откуда проект и что внутри
 
-### 🔗 Direct pairing
+Trefoil Plus не пишется с нуля: это честный форк, и весь код вырос из открытых проектов. Ниже — кто, что и зачем.
 
-1. Create a direct pairing link in your T3 environment.
-2. In Trefoil, choose **Pair an environment**, paste the link and name it.
+| Источник | Лицензия | Что взято и для чего |
+|---|---|---|
+| **[tajchert/trefoil](https://github.com/tajchert/trefoil)** — база форка | Apache-2.0 | Готовый Android-клиент T3 Code: `core/model`, `core/protocol`, `core/ssh`, `core/session`, Compose-UI, SSH-сессия, экраны и виджеты. Отсюда — весь каркас приложения. |
+| **[pingdotgg/t3code](https://github.com/pingdotgg/t3code)** — T3 Code | MIT | Контракт протокола оркестрации (V2, зафиксирован в [`protocol/`](protocol/SPEC.md)), семантика тредов, ходов и подтверждений, референс мобильной подачи, иконки провайдеров и просмотрщики пиксельных стримов. |
+| **[tajchert/flocket](https://github.com/tajchert/flocket)** — Flocket | Apache-2.0 | Android-инфраструктура сборки, паттерны дизайна, безопасности и SSH, тестовые фикстуры. |
+| **[Effect](https://effect.website) 4.1.2** | MIT | Runtime и Schema внутри встроенных просмотрщиков удалённого экрана. |
+| **Inter, JetBrains Mono** | SIL OFL 1.1 | Шрифты интерфейса и кода. |
 
-HTTPS endpoints must be reachable from your phone with a trusted certificate. HTTP is accepted only on literal private IPv4 LAN addresses, after you turn on **Allow unencrypted HTTP on this private network** for that environment. Public internet HTTP is always blocked. Trefoil speaks T3 orchestration protocol **V2**, pinned to the [documented contract](protocol/SPEC.md).
+Полные уведомления об авторстве — в [`NOTICE`](NOTICE) и [`licenses/`](licenses), включая [`T3-Code-MIT.txt`](licenses/T3-Code-MIT.txt).
 
-### 🛰️ T3 Connect
+## 🚀 Начало работы
 
-Turn on **T3 Connect** in T3 Code under **Settings → Sharing & access** and pair Trefoil once from any address. Trefoil then learns the LAN, Tailscale and tunnel addresses, tries them in that order and switches back to a faster route when one answers. Relay sign-in, remote push notifications and QR scanning are not supported yet. See [T3 Connect routes](docs/T3_CONNECT_TUNNEL.md).
-
-## 🛡️ Security and privacy
-
-- Tokens are encrypted with Android Keystore and excluded from backups.
-- Forgetting an environment removes its local credentials; revoke the session in T3 to revoke server access.
-- Remote work continues when Trefoil closes.
-- Uncertain writes are never replayed automatically. Check the conversation before retrying.
-
-## 📖 Features in depth
+1. Поставьте [подписанный APK](https://github.com/dexterfire/trefoil-plus/releases/latest) на Android **10 или новее**.
+2. Убедитесь, что T3 Code установлен и запущен на вашем компьютере. Trefoil **никогда** не устанавливает, не обновляет и не перезапускает его.
+3. Откройте Trefoil Plus и подключитесь одним из способов ниже.
 
 <details>
-<summary><b>Keep connected in background</b></summary>
+<summary><b>🔑 По SSH</b></summary>
 
 <br>
 
-This overflow-menu toggle is off by default. When it is on, Trefoil keeps a live connection (and any automatic reconnect) going while you use other apps, instead of disconnecting after 60 seconds. It runs a foreground service with an ongoing notification that shows the machine name and a Disconnect action. See [keep connected in background](docs/IMPLEMENTATION_STATUS.md#keep-connected-in-background-0160).
+Выберите **Подключиться по SSH**, введите хост или IP, имя пользователя SSH и пароль либо приватный ключ, затем сверьте отпечаток сервера. Trefoil найдёт запущенный T3-сервер, заберёт его credential для привязки и спрячет весь HTTP- и WebSocket-трафик внутрь SSH.
 
-A separate **Notify about agent activity** setting (on by default) posts local notifications while the app is in the background and connected: approval needed, waiting for input, agent finished or failed. See [agent activity notifications](docs/IMPLEMENTATION_STATUS.md#agent-activity-notifications).
+- Сохранять логин необязательно; без него при переподключении данные спросят снова.
+- В расширенных настройках можно указать свой каталог данных и исполняемый файл T3.
+- Изменённый host key SSH блокирует аутентификацию.
 
 </details>
 
 <details>
-<summary><b>Files and downloads</b></summary>
+<summary><b>🔗 Прямая привязка</b></summary>
 
 <br>
 
-Agent file links and attachments can be downloaded to **Downloads/Trefoil**, opened or shared. APK cards also open Android's installer. Download again after rebuilding a file at the same path.
+1. Создайте ссылку прямой привязки в вашем окружении T3.
+2. В Trefoil Plus выберите **Привязать окружение**, вставьте ссылку и дайте окружению имя.
+
+HTTPS-адрес должен быть доступен с телефона и иметь доверенный сертификат. HTTP допускается только для литеральных приватных IPv4-адресов LAN — после включения **Разрешить незашифрованный HTTP в этой приватной сети** для конкретного окружения. Публичный HTTP в интернете заблокирован всегда. Trefoil говорит на протоколе оркестрации T3 **V2**, зафиксированном в [контракте](protocol/SPEC.md).
 
 </details>
 
 <details>
-<summary><b>Remote screens</b></summary>
+<summary><b>🛰️ T3 Connect</b></summary>
 
 <br>
 
-Choose a conversation, then tap **Screen sessions** in the toolbar and open one of its browser tabs or attached devices. **Enter full screen** hides app and system chrome; the floating exit button restores it without restarting the stream. Browser controls include explicit takeover and release, back, forward, reload and text; devices provide supported home, back, app switcher, rotation and text controls.
-
-Media stays on your validated T3 connection, including SSH. Reconnecting gets a new ticket, and gestures are never replayed. The standard HTTP/WebSocket JPEG, H.264 and MJPEG paths are supported. WebRTC-only hosts, native multitouch and arbitrary iOS text paste are not. Update Android System WebView for codec support. See [screen protocol and validation](protocol/SCREENS.md).
+Включите **T3 Connect** в T3 Code в разделе **Настройки → Общий доступ и доступ**, привяжите Trefoil Plus один раз с любого адреса. Дальше Trefoil узнает адреса LAN, Tailscale и туннеля, попробует их по порядку и вернётся на более быстрый маршрут, как только тот ответит. Вход в релей, удалённые пуш-уведомления и QR-сканирование пока не поддерживаются. См. [маршруты T3 Connect](docs/T3_CONNECT_TUNNEL.md).
 
 </details>
 
 <details>
-<summary><b>Dev servers and port forwarding</b></summary>
+<summary><b>⚙️ Дополнительные возможности</b></summary>
 
 <br>
 
-Tap **Dev servers** in the app menu, or the **Dev server** chip in a conversation's header, to see servers listening on the T3 host. Each row shows the port, process and the agent or terminal that started it.
-
-- **Open** forwards the port and shows it in an in-app browser.
-- **Open in browser** forwards it and opens `http://localhost:<port>/` in the device browser.
-- **Forward a port…** covers servers discovery missed.
-- **Stop forward** closes one.
-
-**Requirements:** T3 Code v0.1.11 or newer, browser tunnels turned on in T3 settings, and a session with `terminal:operate`. With an older server the entry is hidden. Forwards need a live, writable connection and also work over SSH.
-
-**Security:** while a forward is open, any app on the device can reach its loopback port with your authority on that server. Forwards are started by you, listed in the screen, and closed when the connection drops, reconnects or switches machine. They never restart by themselves, and the local port can differ from the remote one. See [port forwarding protocol and validation](protocol/PORTS.md).
+- **Фоновая работа.** Тумблер «Держать соединение в фоне» (по умолчанию выключен) держит живое соединение и автопереподключение, пока вы в других приложениях, вместо отключения через 60 секунд. Работает через foreground-service с уведомлением и кнопкой «Отключить». Отдельная настройка **Уведомлять об активности агента** (включена) присылает локальные уведомления: нужно подтверждение, ждёт ввода, агент завершил или упал.
+- **Файлы.** Ссылки на файлы и вложения скачиваются в **Downloads/Trefoil**, открываются и делятся. Карточки APK открывают установщик Android.
+- **Удалённые экраны.** **Сессии экрана** в тулбаре треда открывают вкладки браузера и подключённые устройства; **На весь экран** прячет системный интерфейс. Есть явный захват и освобождение управления, back/forward/reload, текст и поворот. Медиа остаётся на проверенном соединении, включая SSH; жесты не повторяются после переподключения.
+- **Dev-серверы.** **Dev servers** в меню или чип **Dev server** в шапке треда показывают серверы на хосте: порт, процесс и агент, который их запустил. **Open** пробрасывает порт во встроенный браузер, **Open in browser** — в `http://localhost:<port>/`. Пробросы не переживают разрыв и не запускаются сами.
 
 </details>
 
-## 🛠️ Build from source
+## 🛠️ Сборка из исходников
 
-Requires Java **21** and Android SDK platform **37.0**. Set `ANDROID_HOME`, or `sdk.dir` in the ignored `android/local.properties`.
+Нужны Java **21** и Android SDK platform **37.0**. Задайте `ANDROID_HOME` или `sdk.dir` в игнорируемом `android/local.properties`.
 
 ```sh
 cd android
 ./gradlew :core:model:test :core:ssh:test :core:protocol:test :core:session:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-The debug APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
+Debug-APK появится в `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-For a signed release, configure the ignored `android/keystore.properties`, then run:
+Для подписанного релиза настройте игнорируемый `android/keystore.properties` и выполните:
 
 ```sh
 cd android
 ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 ```
 
-<details>
-<summary><b>Development notes</b></summary>
+Скриншот-тесты: `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` проверяет, `:app:updateDebugScreenshotTestDefaultTestSuite` перезаписывает эталоны — см. [docs/SCREENSHOT_TESTING.md](docs/SCREENSHOT_TESTING.md).
+
+## 🛡️ Безопасность и приватность
+
+- Токены шифруются через Android Keystore и исключены из бэкапов.
+- «Забыть окружение» удаляет локальные учётные данные; доступ на сервере отзывается в T3.
+- Работа агентов продолжается, когда Trefoil закрыт.
+- Неизвестный результат записи никогда не повторяется автоматически: сначала проверьте разговор.
+- Host key SSH проверяется до аутентификации; изменённый ключ — отказ.
+
+## 🗂️ Структура проекта
+
+| Путь | Назначение |
+|---|---|
+| `android/core/model` | Контракт нативного клиента и неизменяемое состояние |
+| `android/core/protocol` | Обработка wire-протокола Effect RPC |
+| `android/core/ssh` | Проверенный SSH-вход, обнаружение, команды и loopback-проброс |
+| `android/core/session` | Авторизация, подписки и команды |
+| `android/app` | Compose-UI, жизненный цикл, шифрованные учётные данные, виджеты, локализация |
+| `protocol` | Платформенно-независимый контракт и фикстуры для будущего iOS |
+| `docs` | Статус реализации, локализация, релизы, скриншот-тесты, заметки и планы |
+
+Application ID: `com.tajchert.trefoil.plus`.
+
+📚 [Релизы и подпись](docs/RELEASING.md) · [Локализация](docs/LOCALIZATION.md) · [Скриншот-тесты](docs/SCREENSHOT_TESTING.md) · [Проверка совместимости с живым T3](docs/reference/live-wire-validation.md)
+
+## 📄 Лицензия
+
+[Apache-2.0](LICENSE) · [Уведомления об авторстве](NOTICE) · [Атрибуция T3 Code (MIT)](licenses/T3-Code-MIT.txt)
+
+<sub>Trefoil Plus — независимый клиент для T3 Code и форк Trefoil. T3 Code — проект T3 Tools Inc.</sub>
+
+<div align="center">
 
 <br>
 
-- Loopback HTTP is allowed for local development only; the Android Emulator reaches the host through `10.0.2.2`.
-- Direct public endpoints require HTTPS. Private IPv4 LAN HTTP requires explicit consent. SSH carries loopback HTTP inside its encrypted tunnel.
-- Connection forms keep input while testing and after failures, show progress and reveal validation errors.
-- Public-key files are rejected; use the matching private key without `.pub`. Spaces around hostnames and usernames are trimmed.
+### 🔗 Публичный репозиторий
 
-</details>
+**[Trefoil Plus → github.com/dexterfire/trefoil-plus](https://github.com/dexterfire/trefoil-plus)**
 
-📚 [Signing and releases](docs/RELEASING.md) · [Screenshot testing](docs/SCREENSHOT_TESTING.md) · [Thread HTML renders](docs/THREAD_HTML_RENDERS.md) · [Isolated T3 interoperability check](docs/reference/live-wire-validation.md)
+<sub>[🇬🇧 Read this in English](README.en.md)</sub>
 
-## 🗂️ Project layout
-
-| Path | Purpose |
-|---|---|
-| `android/core/model` | Native client contract and immutable state |
-| `android/core/protocol` | Effect RPC wire handling |
-| `android/core/ssh` | Verified SSH login, discovery, commands and loopback forwarding |
-| `android/core/session` | Authorization, subscriptions and commands |
-| `android/app` | Compose UI, lifecycle and encrypted credentials |
-| `protocol` | Platform-independent contract and fixtures for future iOS |
-
-Application ID: `com.tajchert.trefoil`. Built with selected foundations from [Flocket](https://github.com/tajchert/flocket).
-
-## 📄 License
-
-Apache-2.0 · [License](LICENSE) · [Notices](NOTICE) · [T3 attribution](licenses/T3-Code-MIT.txt)
-
-<sub>Trefoil is an independent client for T3 Code.</sub>
+</div>
