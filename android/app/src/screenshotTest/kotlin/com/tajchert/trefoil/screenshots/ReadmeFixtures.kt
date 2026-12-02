@@ -57,6 +57,9 @@ object ReadmeFixtures {
     private val api = Project(id = "p-api", title = "api", path = "/home/dev/api")
     private val projects = fx.projects + api
 
+    /** The third project, which has no provider of its own, so previews can colour it too. */
+    val apiProjectId: String get() = api.id
+
     private fun row(
         id: String, title: String, provider: ProviderInstance, project: Project = fx.trefoil, minutesAgo: Long = 30,
         latest: String = "", branch: String? = null, request: String? = null, workingMinutes: Long? = null, history: List<String> = emptyList(),

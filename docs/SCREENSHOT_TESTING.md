@@ -58,15 +58,32 @@ Known gaps: the background is flat, and widgets that use a Glance `LazyColumn` (
 
 ### README screenshots
 
-`ReadmeScreenshots.kt` (data in `ReadmeFixtures.kt`) renders the README images: five full 400x880 dp phone screens, and the whole app at 1280x800 dp (tablet) and 673x841 dp (unfolded foldable). After re-recording, copy them into `docs/screenshots/` at about twice the width the README shows them: 540 px for the phones, 1560 px for the tablet and 820 px for the foldable (run from the repo root):
+`ReadmeScreenshots.kt` (data in `ReadmeFixtures.kt`) renders the README images: seven full 400x880 dp phone screens, and the whole app at 1280x800 dp (tablet) and 673x841 dp (unfolded foldable). Every preview pins `locale = "ru"`, because Trefoil Plus ships Russian by default and the README must show that locale, not the English mirror in `values-en/`.
 
-```sh
-D=android/app/src/screenshotTestDefaultDebug/reference/com/tajchert/trefoil/screenshots/ReadmeScreenshotsKt
-for n in Threads Orchestration Agents Approval Usage; do
-  sips --resampleWidth 540 $D/Readme_${n}_*.png --out docs/screenshots/$(echo $n | tr A-Z a-z).png
-done
-sips --resampleWidth 1560 $D/Readme_Tablet_*.png --out docs/screenshots/tablet.png
-sips --resampleWidth 820 $D/Readme_Foldable_*.png --out docs/screenshots/foldable.png
+After re-recording, copy them into `docs/screenshots/` at about twice the width the README shows them: 540 px for the phones, 1560 px for the tablet and 820 px for the foldable (run from the repo root; `resample.py` below is the portable form of the old `sips` snippet):
+
+```py
+# resample.py — run from the repo root
+from PIL import Image
+import glob, os
+D = "android/app/src/screenshotTestDefaultDebug/reference/com/tajchert/trefoil/screenshots/ReadmeScreenshotsKt"
+shots = {
+    "threads": ("Readme_Threads_Dark_*.png", 540),
+    "orchestration": ("Readme_Orchestration_Dark_*.png", 540),
+    "agents": ("Readme_Agents_Dark_*.png", 540),
+    "approval": ("Readme_Approval_Light_*.png", 540),
+    "usage": ("Readme_Usage_Dark_*.png", 540),
+    "projects": ("Readme_Projects_Dark_*.png", 540),
+    "settings": ("Readme_Settings_Dark_*.png", 540),
+    "tablet": ("Readme_Tablet_Dark_*.png", 1560),
+    "foldable": ("Readme_Foldable_Dark_*.png", 820),
+}
+for name, (pattern, width) in shots.items():
+    src = glob.glob(os.path.join(D, pattern))
+    assert len(src) == 1, (name, src)
+    image = Image.open(src[0]).convert("RGB")
+    height = round(image.height * width / image.width)
+    image.resize((width, height), Image.LANCZOS).save(f"docs/screenshots/{name}.png", optimize=True)
 ```
 
 ## Adding a preview test

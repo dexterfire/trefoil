@@ -19,8 +19,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.tajchert.trefoil.core.model.ClientState
+import com.tajchert.trefoil.ui.AppPreferences
 import com.tajchert.trefoil.ui.Conversation
+import com.tajchert.trefoil.ui.ListPreferences
 import com.tajchert.trefoil.ui.LocalFixedClock
+import com.tajchert.trefoil.ui.SettingsScreen
 import com.tajchert.trefoil.ui.Tf
 import com.tajchert.trefoil.ui.ThreadAgentsSheetContent
 import com.tajchert.trefoil.ui.ThreadList
@@ -34,6 +37,9 @@ import com.tajchert.trefoil.ui.subagentRoster
  * The README screenshots. Each phone preview is a full 400x880 dp screen (20:9); docs/screenshots/ holds the
  * same renders scaled to 540 px wide. The two large-screen previews at the end are the whole app at a tablet's and an
  * unfolded foldable's size. See docs/SCREENSHOT_TESTING.md, "README screenshots".
+ *
+ * Every preview pins `locale = "ru"`: Trefoil Plus is a Russian-first product, so the README shows the screens the
+ * way the product ships them (string resources in values/), not the English mirror in values-en/.
  */
 
 private val rx = ReadmeFixtures
@@ -53,7 +59,7 @@ private fun ReadmeConversation(state: ClientState, showAgentsChip: Boolean = fal
 }
 
 @PreviewTest
-@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
 @Composable
 fun Readme_Threads_Dark() {
     // ThreadList honors LocalFixedClock, so the frozen fixture clock keeps every relative label and the group order stable.
@@ -65,7 +71,7 @@ fun Readme_Threads_Dark() {
 }
 
 @PreviewTest
-@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
 @Composable
 fun Readme_Orchestration_Dark() = ReadmeFrame(dark = true) { ReadmeConversation(rx.orchestrationState(), showAgentsChip = true) }
 
@@ -87,7 +93,7 @@ private fun SheetOver(background: @Composable () -> Unit, content: @Composable (
 
 /** The Agents sheet over the same turn: provider, model and effort for each subagent. */
 @PreviewTest
-@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
 @Composable
 fun Readme_Agents_Dark() = ReadmeFrame(dark = true) {
     val state = rx.orchestrationState()
@@ -99,12 +105,12 @@ fun Readme_Agents_Dark() = ReadmeFrame(dark = true) {
 }
 
 @PreviewTest
-@Preview(showBackground = true, widthDp = 400, heightDp = 880)
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, locale = "ru")
 @Composable
 fun Readme_Approval_Light() = ReadmeFrame(dark = false) { ReadmeConversation(rx.approvalState()) }
 
 @PreviewTest
-@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
 @Composable
 fun Readme_Usage_Dark() {
     TrefoilTheme(darkTheme = true) {
@@ -128,12 +134,51 @@ private fun ReadmeShell(state: ClientState) {
 
 /** Tablet landscape, 1280x800 dp: rail, thread list and the approval conversation side by side. */
 @PreviewTest
-@Preview(showBackground = true, widthDp = 1280, heightDp = 800, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, widthDp = 1280, heightDp = 800, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
 @Composable
 fun Readme_Tablet_Dark() = ReadmeShell(rx.approvalState())
 
 /** Unfolded foldable, 673x841 dp: the thread list beside the threads that need you. */
 @PreviewTest
-@Preview(showBackground = true, widthDp = 673, heightDp = 841, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(showBackground = true, widthDp = 673, heightDp = 841, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
 @Composable
 fun Readme_Foldable_Dark() = ReadmeShell(rx.threadListState())
+
+/**
+ * Projects as folders: one header per project, each with its own colour and icon, pinned projects on top. The two
+ * groups that are not expanded stay as folded headers, which is how a long list is kept readable.
+ */
+private val readmeList = ListPreferences(
+    pinnedProjects = setOf(ScreenshotFixtures.trefoil.id),
+    expandedProjects = setOf(ScreenshotFixtures.trefoil.id),
+    expansionChosen = true,
+    projectColors = mapOf(
+        ScreenshotFixtures.trefoil.id to "teal",
+        ScreenshotFixtures.website.id to "violet",
+        rx.apiProjectId to "amber",
+    ),
+    projectIcons = mapOf(
+        ScreenshotFixtures.trefoil.id to "bolt",
+        ScreenshotFixtures.website.id to "globe",
+        rx.apiProjectId to "server",
+    ),
+)
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
+@Composable
+fun Readme_Projects_Dark() {
+    TrefoilTheme(darkTheme = true) {
+        CompositionLocalProvider(LocalFixedClock provides ScreenshotFixtures.listClock()) {
+            ThreadList(rx.threadListState(), select = {}, create = {}, preferences = readmeList)
+        }
+    }
+}
+
+/** Settings: list order per band, thread order, row height, theme families, brightness and the tablet switch. */
+@PreviewTest
+@Preview(showBackground = true, widthDp = 400, heightDp = 880, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "ru")
+@Composable
+fun Readme_Settings_Dark() = ReadmeFrame(dark = true) {
+    SettingsScreen(AppPreferences(list = readmeList), 400f, onChange = {}, onBack = {})
+}
