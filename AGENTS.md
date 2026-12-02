@@ -20,6 +20,17 @@ Instrumented tests (`app/src/androidTest`, currently the HTML render WebView) ne
 
 Focused thread image coverage belongs in `:core:model:test`, `:core:session:test`, and `:app:testDebugUnitTest`; use fixtures or an isolated T3 instance, never real user threads. This repository has no configured formatter or code generator. Follow neighboring Kotlin formatting and run `git diff --check`. Debug builds do not normally run R8.
 
+### Hooks: tests run by themselves
+
+`scripts/install-hooks.sh` points Git at the versioned hooks in `.githooks/` (`core.hooksPath`), so a fresh clone needs it once:
+
+- `pre-commit` checks the staged diff for whitespace, then runs the guards the touched files can break: `UiStringLiteralGuardTest`, `StringResourceParityTest` and `UiLocalizationBudgetTest` for `ui/`, `res/values*` and the allowlist; `ReadmeDocsTest` for `README*.md` and `docs/screenshots/`.
+- `pre-push` runs the whole gate: the four `:core:*:test` tasks, `:app:testDebugUnitTest`, `:app:lintDebug` and `:app:testDebugScreenshotTestDefaultTestSuite`.
+- `SKIP_TESTS=1` skips either hook for one command. Both need Java 21 and the Android SDK.
+- CI runs the same set, plus the screenshot validation, in the `verify` job.
+
+The guards are deliberate: text belongs in `values/strings.xml` plus `values-en/strings.xml` (never a Kotlin literal, never a Russian literal in the English mirror), the allowlist in `app/src/test/resources/ui-string-literal-allowlist.txt` may only shrink (`UiLocalizationBudgetTest` holds the current count), the two READMEs must link to each other and show the same screenshots with every path resolving, and a changed screen needs a re-recorded baseline.
+
 ## Agent workflow
 
 - Run Gradle from `android/` and use paths relative to it (`app/build/...`, never `android/app/...`).

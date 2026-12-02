@@ -1,0 +1,33 @@
+#!/bin/sh
+# Fast checks before a commit: staged whitespace, and the guard tests the staged files can break.
+# Install once with scripts/install-hooks.sh. Skip with SKIP_TESTS=1 git commit ...
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# Whitespace errors, conflict markers and missing newlines in what is actually being committed.
+git diff --cached --check
+
+[ "${SKIP_TESTS:-0}" = "1" ] && { echo "pre-commit: guard tests skipped (SKIP_TESTS=1)"; exit 0; }
+
+changed=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$changed" ] || exit 0
+
+gradle() {
+  # Gradle needs Java 21 and the Android SDK; both fail loudly here rather than silently skipping the guards.
+  ( cd android && ./gradlew -q "$@" )
+}
+
+if printf '%s\n' "$changed" | grep -qE '^(android/app/src/main/(kotlin/.*/ui/|res/values)|android/app/src/test/resources/ui-string-literal-allowlist\.txt)'; then
+  echo "pre-commit: localization guards (strings stay in resources, both locales complete)…"
+  gradle :app:testDebugUnitTest \
+    --tests '*UiStringLiteralGuardTest' \
+    --tests '*StringResourceParityTest' \
+    --tests '*UiLocalizationBudgetTest'
+fi
+
+if printf '%s\n' "$changed" | grep -qE '^(README(\.en)?\.md|docs/screenshots/)'; then
+  echo "pre-commit: README front page (links, images, both languages)…"
+  gradle :app:testDebugUnitTest --tests '*ReadmeDocsTest'
+fi

@@ -227,6 +227,8 @@ cd android
 
 Screenshot tests: `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` validates, `:app:updateDebugScreenshotTestDefaultTestSuite` re-records — see [docs/SCREENSHOT_TESTING.md](docs/SCREENSHOT_TESTING.md).
 
+Hooks: `scripts/install-hooks.sh` enables the versioned git hooks. `pre-commit` runs the guards for the files you touched (text only in resources, both locales complete, the Russian-literal budget, README and screenshots); `pre-push` runs the whole gate: every module's tests, lint and the screenshot baselines. CI checks the same set.
+
 ## 🛡️ Security and privacy
 
 - Tokens are encrypted with Android Keystore and excluded from backups.

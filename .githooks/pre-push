@@ -1,0 +1,13 @@
+#!/bin/sh
+# The full gate before anything leaves the machine: core modules, app unit tests, lint and the screenshot baselines.
+# Slower than a commit hook on purpose — it is the last place a regression can be stopped. Skip with
+# SKIP_TESTS=1 git push
+set -eu
+
+[ "${SKIP_TESTS:-0}" = "1" ] && { echo "pre-push: gate skipped (SKIP_TESTS=1)"; exit 0; }
+
+cd "$(git rev-parse --show-toplevel)/android"
+
+echo "pre-push: core + app tests, lint and screenshot baselines (a few minutes)…"
+./gradlew :core:model:test :core:ssh:test :core:protocol:test :core:session:test \
+  :app:testDebugUnitTest :app:lintDebug :app:testDebugScreenshotTestDefaultTestSuite

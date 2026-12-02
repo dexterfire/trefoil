@@ -227,6 +227,8 @@ cd android
 
 Скриншот-тесты: `./gradlew :app:testDebugScreenshotTestDefaultTestSuite` проверяет, `:app:updateDebugScreenshotTestDefaultTestSuite` перезаписывает эталоны — см. [docs/SCREENSHOT_TESTING.md](docs/SCREENSHOT_TESTING.md).
 
+Хуки: `scripts/install-hooks.sh` включает версионируемые git-хуки. `pre-commit` гоняет стражи для тронутых файлов (строки только в ресурсах, обе локали полные, бюджет русских литералов, README и скриншоты), `pre-push` — весь гейт: тесты всех модулей, lint и валидацию эталонов. CI проверяет то же самое.
+
 ## 🛡️ Безопасность и приватность
 
 - Токены шифруются через Android Keystore и исключены из бэкапов.
