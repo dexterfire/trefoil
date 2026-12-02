@@ -416,9 +416,12 @@ internal fun ThreadRow(state: ClientState, thread: ThreadSummary, now: Long, sel
                 .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
                 verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(title, Modifier.weight(1f), style = TrefoilType.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        RowTime(thread, indicator, mark, now)
+                    // The title owns the row's full width and wraps to a second line before it is shortened; the time stays
+                    // on the first line so a wrapped title never pushes it away.
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(title, Modifier.weight(1f), style = TrefoilType.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        // Centred on the title's 22sp first line, not on two-line blocks.
+                        RowTime(thread, indicator, mark, now, Modifier.padding(top = 2.dp))
                     }
                     val preview = thread.latestMessage.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
                     val needs = indicator.kind in setOf("attention", "input")
@@ -532,12 +535,12 @@ internal fun DraftRow(draft: ComposerDraft, project: Project, now: Long, onOpen:
 }
 
 @Composable
-private fun RowTime(thread: ThreadSummary, indicator: ThreadIndicator, mark: RowMark, now: Long) {
+private fun RowTime(thread: ThreadSummary, indicator: ThreadIndicator, mark: RowMark, now: Long, modifier: Modifier = Modifier) {
     val c = Tf.colors
     val time = threadRowTime(thread, now)
     val status = if (indicator.kind == "ready") "" else threadStatusLabel(thread, now)
     val description = when { status.isBlank() -> time; time.isBlank() || status.endsWith(time) -> status; else -> "$status, $time" }
-    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+    Row(modifier.semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         when (mark) {
             RowMark.Working -> WorkingSpinner(size = 16.dp)
