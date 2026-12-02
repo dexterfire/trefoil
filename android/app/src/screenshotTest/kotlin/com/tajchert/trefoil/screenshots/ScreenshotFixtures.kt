@@ -69,7 +69,7 @@ object ScreenshotFixtures {
         ConversationMessage(id = "m2", role = "assistant", text = "Sure. I added **light** and **dark** previews.", createdAt = ago(9)),
     )
 
-    fun connectedState(threads: List<ThreadSummary> = this.threads) = ClientState(
+    fun connectedState(threads: List<ThreadSummary> = this.threads, projects: List<Project> = this.projects) = ClientState(
         environment = workstation, connection = ConnectionStatus.Connected, projects = projects,
         threads = threads, models = models, canRead = true, canWrite = true, canWriteThreads = true, shellLoaded = true, shellLive = true,
     )

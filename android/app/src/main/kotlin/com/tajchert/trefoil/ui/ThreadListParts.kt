@@ -260,8 +260,10 @@ internal fun ProjectHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ProjectTile(group.title, size = 26.dp, key = group.key, icon = icon, color = color)
+            // The name owns every dp the trailing cluster does not need: a second weighted spacer used to hold half of
+            // the free width and cut names such as "Pushka-Neshushka" to "Pushka-Nes…".
             Text(
-                group.title, Modifier.weight(1f, fill = false),
+                group.title, Modifier.weight(1f),
                 fontFamily = InterFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp,
                 color = if (group.project == null) c.muted else c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -270,7 +272,6 @@ internal fun ProjectHeader(
                 if (group.needsYou > 0) ProjectCount(group.needsYou, c.amber)
                 if (group.working > 0) ProjectCount(group.working, c.blue)
             }
-            Spacer(Modifier.weight(1f))
             if (pinned) Icon(TfIcons.StarFilled, "Закреплённый проект", Modifier.size(13.dp), tint = c.muted.copy(alpha = .8f))
             Text(group.threads.size.toString(), fontFamily = InterFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = c.muted.copy(alpha = .8f))
             Box {

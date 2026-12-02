@@ -143,6 +143,34 @@ fun ProjectAppearance_Picked_Dark() {
     }
 }
 
+/** Workspace names as long as they get on a real machine: the heading must spend its width on the name, not cut it at "Pushka-Nes…". */
+private val longProjects = listOf(
+    Project(id = "p-pushka", title = "Pushka-Nesushka", path = "/home/dev/pushka"),
+    Project(id = "p-duel", title = "Eliminator Boat Duel - Opus_2026-10-31", path = "/home/dev/eliminator"),
+)
+
+private fun longNamesState() = ScreenshotFixtures.connectedState(
+    threads = listOf(
+        ScreenshotFixtures.thread("t-rudder", "Tune the boat physics", project = longProjects[0], updatedMinutesAgo = 12, latestMessage = "Rudder feels heavy."),
+        ScreenshotFixtures.thread("t-port", "Port the duel scene", project = longProjects[1], updatedMinutesAgo = 40, latestMessage = "Port done, tests pass."),
+    ),
+    projects = longProjects,
+)
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 400, heightDp = 520)
+@Composable
+fun ThreadList_LongProjectNames_Light() {
+    TrefoilTheme(darkTheme = false) { ThreadList(longNamesState(), select = {}, create = {}, preferences = groupedPrefs) }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 400, heightDp = 520, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun ThreadList_LongProjectNames_Dark() {
+    TrefoilTheme(darkTheme = true) { ThreadList(longNamesState(), select = {}, create = {}, preferences = groupedPrefs) }
+}
+
 /** The grouped list at a narrow phone width: Russian chrome and the jump chip stay inside the window. */
 @PreviewTest
 @Preview(showBackground = true, widthDp = 360, heightDp = 800)
