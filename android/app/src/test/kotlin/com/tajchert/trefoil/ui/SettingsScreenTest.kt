@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import java.util.Locale
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.tajchert.trefoil.R
 import com.tajchert.trefoil.testString
@@ -109,18 +110,18 @@ class SettingsScreenTest {
     @Test fun everyControlWritesStraightThrough() {
         showSettings()
         // Pinned band: activity instead of its alphabetical default.
-        orderRow("По активности", band = 0).performScrollTo().performClick()
+        orderRow(testString(R.string.settings_order_activity), band = 0).performScrollTo().performClick()
         assertWritten("pinned order") { assertEquals(ProjectOrder.Activity, it.list.pinnedOrder) }
         // The other band keeps its own rule, so it takes the alphabetical one.
-        orderRow("По алфавиту", band = 1).performScrollTo().performClick()
+        orderRow(testString(R.string.settings_order_alphabetical), band = 1).performScrollTo().performClick()
         assertWritten("other order") { assertEquals(ProjectOrder.Alphabetical, it.list.otherOrder) }
-        compose.onNodeWithContentDescription("По дате создания").performScrollTo().performClick()
+        compose.onNodeWithContentDescription(testString(R.string.settings_order_created)).performScrollTo().performClick()
         assertWritten("thread order") { assertEquals(ThreadOrder.Created, it.list.threadOrder) }
         compose.onNodeWithContentDescription(ThemeFamily.Violet.label).performScrollTo().performClick()
         assertWritten("theme") { assertEquals(ThemeFamily.Violet, it.themeFamily) }
-        compose.onNodeWithContentDescription("Тёмная").performScrollTo().performClick()
+        compose.onNodeWithContentDescription(testString(R.string.settings_brightness_dark)).performScrollTo().performClick()
         assertWritten("brightness") { assertEquals(BrightnessMode.Dark, it.brightness) }
-        compose.onNodeWithContentDescription("Боковая панель").performScrollTo().performClick()
+        compose.onNodeWithContentDescription(testString(R.string.settings_force_rail)).performScrollTo().performClick()
         assertWritten("rail switch") { assertTrue(it.forceRail) }
     }
 
@@ -128,12 +129,12 @@ class SettingsScreenTest {
         showSettings()
         // The slider's value is the real window width until the user overrides it.
         compose.onNodeWithText("411dp").performScrollTo().assertExists()
-        compose.onNodeWithText("Сбросить").assertDoesNotExist()
+        compose.onNodeWithText(testString(R.string.settings_reset)).assertDoesNotExist()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performScrollTo()
             .performSemanticsAction(SemanticsActions.SetProgress) { setProgress -> setProgress(840f) }
         assertWritten("forced width") { assertEquals(840f, it.forcedWidthDp ?: 0f, 0.5f) }
         compose.onNodeWithText("840dp").assertExists()
-        compose.onNodeWithText("Сбросить").performScrollTo().performClick()
+        compose.onNodeWithText(testString(R.string.settings_reset)).performScrollTo().performClick()
         assertWritten("width reset") { assertNull(it.forcedWidthDp) }
         compose.onNodeWithText("411dp").assertExists()
     }
@@ -154,8 +155,8 @@ class SettingsScreenTest {
         assertEquals(listOf("Alpha", "Zeta", "Delta", "Bravo"), headingOrder())
         compose.runOnIdle { showList = false }
         compose.waitForIdle()
-        orderRow("По активности", band = 0).performScrollTo().performClick()
-        orderRow("По алфавиту", band = 1).performScrollTo().performClick()
+        orderRow(testString(R.string.settings_order_activity), band = 0).performScrollTo().performClick()
+        orderRow(testString(R.string.settings_order_alphabetical), band = 1).performScrollTo().performClick()
         compose.runOnIdle { showList = true }
         compose.waitForIdle()
         assertEquals(listOf("Zeta", "Alpha", "Bravo", "Delta"), headingOrder())
@@ -173,8 +174,8 @@ class SettingsScreenTest {
         compose.onNodeWithText(testString(R.string.settings)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(testString(R.string.settings)).assertExists()
-        compose.onNodeWithText("ЗАКРЕПЛЁННЫЕ ПРОЕКТЫ").assertExists()
-        compose.onNodeWithText("ОСТАЛЬНЫЕ ПРОЕКТЫ").assertExists()
+        compose.onNodeWithText(testString(R.string.settings_pinned_projects).uppercase(Locale.ROOT)).assertExists()
+        compose.onNodeWithText(testString(R.string.settings_other_projects).uppercase(Locale.ROOT)).assertExists()
         systemBackToTheList()
         compose.onNodeWithText(testString(R.string.settings)).assertDoesNotExist()
     }
@@ -185,8 +186,8 @@ class SettingsScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText(testString(R.string.settings)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("ЗАКРЕПЛЁННЫЕ ПРОЕКТЫ").assertExists()
-        compose.onNodeWithText("ОСТАЛЬНЫЕ ПРОЕКТЫ").assertExists()
+        compose.onNodeWithText(testString(R.string.settings_pinned_projects).uppercase(Locale.ROOT)).assertExists()
+        compose.onNodeWithText(testString(R.string.settings_other_projects).uppercase(Locale.ROOT)).assertExists()
     }
 
     @Test fun forcedRailShowsTheRailAndHidesThePhoneHeader() {

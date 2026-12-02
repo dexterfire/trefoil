@@ -361,4 +361,25 @@
     <string name="density_normal">Обычный</string>
     <string name="density_detailed">Подробный</string>
     <string name="new_thread_in_project">Новый тред в проекте %1$s</string>
+    <!-- settings screen -->
+    <string name="settings_pinned_projects">Закреплённые проекты</string>
+    <string name="settings_other_projects">Остальные проекты</string>
+    <string name="settings_thread_order">Треды внутри проекта</string>
+    <string name="settings_order_activity">По активности</string>
+    <string name="settings_order_created">По дате создания</string>
+    <string name="settings_order_alphabetical">По алфавиту</string>
+    <string name="settings_order_server">Как отдаёт сервер</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_brightness">Яркость</string>
+    <string name="settings_brightness_system">Системная</string>
+    <string name="settings_brightness_dark">Тёмная</string>
+    <string name="settings_brightness_light">Светлая</string>
+    <string name="settings_tablet_mode">Планшетный режим</string>
+    <string name="settings_force_rail">Боковая панель</string>
+    <string name="settings_state_on">Включено</string>
+    <string name="settings_state_off">Выключено</string>
+    <string name="settings_theme_preview_dark">тёмная половина</string>
+    <string name="settings_theme_preview_light">светлая половина</string>
+    <string name="settings_window_width">Ширина окна</string>
+    <string name="settings_reset">Сбросить</string>
 </resources>

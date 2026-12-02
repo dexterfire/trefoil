@@ -103,28 +103,6 @@ com/tajchert/trefoil/ui/PromptSuggestionHint.kt::Dismiss suggestion
 com/tajchert/trefoil/ui/PromptSuggestionHint.kt::Suggested message: ${suggestion.text}
 com/tajchert/trefoil/ui/PromptSuggestionHint.kt::Use suggestion
 com/tajchert/trefoil/ui/ProviderIconUi.kt::Агент: $displayName
-com/tajchert/trefoil/ui/SettingsScreen.kt::Боковая панель
-com/tajchert/trefoil/ui/SettingsScreen.kt::Включено
-com/tajchert/trefoil/ui/SettingsScreen.kt::Выключено
-com/tajchert/trefoil/ui/SettingsScreen.kt::Закреплённые проекты
-com/tajchert/trefoil/ui/SettingsScreen.kt::Как отдаёт сервер
-com/tajchert/trefoil/ui/SettingsScreen.kt::Назад
-com/tajchert/trefoil/ui/SettingsScreen.kt::Настройки
-com/tajchert/trefoil/ui/SettingsScreen.kt::Остальные проекты
-com/tajchert/trefoil/ui/SettingsScreen.kt::Оформление
-com/tajchert/trefoil/ui/SettingsScreen.kt::Планшетный режим
-com/tajchert/trefoil/ui/SettingsScreen.kt::По активности
-com/tajchert/trefoil/ui/SettingsScreen.kt::По алфавиту
-com/tajchert/trefoil/ui/SettingsScreen.kt::По дате создания
-com/tajchert/trefoil/ui/SettingsScreen.kt::Сбросить
-com/tajchert/trefoil/ui/SettingsScreen.kt::Светлая
-com/tajchert/trefoil/ui/SettingsScreen.kt::Системная
-com/tajchert/trefoil/ui/SettingsScreen.kt::Треды внутри проекта
-com/tajchert/trefoil/ui/SettingsScreen.kt::Тёмная
-com/tajchert/trefoil/ui/SettingsScreen.kt::Ширина окна
-com/tajchert/trefoil/ui/SettingsScreen.kt::Яркость
-com/tajchert/trefoil/ui/SettingsScreen.kt::светлая половина
-com/tajchert/trefoil/ui/SettingsScreen.kt::тёмная половина
 com/tajchert/trefoil/ui/SshConnectionDialog.kt::Cannot open file
 com/tajchert/trefoil/ui/SshConnectionDialog.kt::for key in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf \"\$key\" -E sha256; done
 com/tajchert/trefoil/ui/SubagentPresentation.kt:: }}/${agents.size} agents done

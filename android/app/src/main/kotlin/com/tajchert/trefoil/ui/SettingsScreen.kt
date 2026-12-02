@@ -55,21 +55,21 @@ internal fun SettingsScreen(
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
 
-            SettingsSection("Закреплённые проекты")
+            SettingsSection(stringResource(R.string.settings_pinned_projects))
             ProjectOrderChoice(preferences.list.pinnedOrder) { picked ->
                 onChange { it.copy(list = it.list.copy(pinnedOrder = picked)) }
             }
 
-            SettingsSection("Остальные проекты")
+            SettingsSection(stringResource(R.string.settings_other_projects))
             ProjectOrderChoice(preferences.list.otherOrder) { picked ->
                 onChange { it.copy(list = it.list.copy(otherOrder = picked)) }
             }
 
-            SettingsSection("Треды внутри проекта")
-            RadioRow("По активности", preferences.list.threadOrder == ThreadOrder.Activity) {
+            SettingsSection(stringResource(R.string.settings_thread_order))
+            RadioRow(stringResource(R.string.settings_order_activity), preferences.list.threadOrder == ThreadOrder.Activity) {
                 onChange { it.copy(list = it.list.copy(threadOrder = ThreadOrder.Activity)) }
             }
-            RadioRow("По дате создания", preferences.list.threadOrder == ThreadOrder.Created) {
+            RadioRow(stringResource(R.string.settings_order_created), preferences.list.threadOrder == ThreadOrder.Created) {
                 onChange { it.copy(list = it.list.copy(threadOrder = ThreadOrder.Created)) }
             }
 
@@ -84,7 +84,7 @@ internal fun SettingsScreen(
                 onChange { it.copy(list = it.list.copy(density = ThreadDensity.Detailed)) }
             }
 
-            SettingsSection("Оформление")
+            SettingsSection(stringResource(R.string.settings_appearance))
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeFamily.entries.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,14 +96,18 @@ internal fun SettingsScreen(
                     }
                 }
             }
-            SettingsSection("Яркость")
+            SettingsSection(stringResource(R.string.settings_brightness))
             SegmentedRow(
-                options = listOf("Системная" to BrightnessMode.System, "Тёмная" to BrightnessMode.Dark, "Светлая" to BrightnessMode.Light),
+                options = listOf(
+                    stringResource(R.string.settings_brightness_system) to BrightnessMode.System,
+                    stringResource(R.string.settings_brightness_dark) to BrightnessMode.Dark,
+                    stringResource(R.string.settings_brightness_light) to BrightnessMode.Light,
+                ),
                 selected = preferences.brightness,
             ) { mode -> onChange { it.copy(brightness = mode) } }
 
-            SettingsSection("Планшетный режим")
-            SwitchRow("Боковая панель", preferences.forceRail) { on ->
+            SettingsSection(stringResource(R.string.settings_tablet_mode))
+            SwitchRow(stringResource(R.string.settings_force_rail), preferences.forceRail) { on ->
                 onChange { it.copy(forceRail = on) }
             }
             WidthSlider(
@@ -125,9 +129,9 @@ private fun SettingsSection(title: String) {
 /** The three order rules a band can take: newest activity, alphabet, or the server's own order. */
 @Composable
 private fun ProjectOrderChoice(current: ProjectOrder, onPick: (ProjectOrder) -> Unit) {
-    RadioRow("По активности", current == ProjectOrder.Activity) { onPick(ProjectOrder.Activity) }
-    RadioRow("По алфавиту", current == ProjectOrder.Alphabetical) { onPick(ProjectOrder.Alphabetical) }
-    RadioRow("Как отдаёт сервер", current == ProjectOrder.Server) { onPick(ProjectOrder.Server) }
+    RadioRow(stringResource(R.string.settings_order_activity), current == ProjectOrder.Activity) { onPick(ProjectOrder.Activity) }
+    RadioRow(stringResource(R.string.settings_order_alphabetical), current == ProjectOrder.Alphabetical) { onPick(ProjectOrder.Alphabetical) }
+    RadioRow(stringResource(R.string.settings_order_server), current == ProjectOrder.Server) { onPick(ProjectOrder.Server) }
 }
 
 @Composable
@@ -157,9 +161,14 @@ private fun Modifier.border1(color: Color) = then(
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = Tf.colors
+    val onState = stringResource(R.string.settings_state_on)
+    val offState = stringResource(R.string.settings_state_off)
     Row(
         Modifier.fillMaxWidth().focusRing().handPointer().clickable { onChange(!checked) }
-            .semantics { role = Role.Switch; contentDescription = label; stateDescription = if (checked) "Включено" else "Выключено" }
+            .semantics {
+                role = Role.Switch; contentDescription = label
+                stateDescription = if (checked) onState else offState
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -208,7 +217,7 @@ private fun ThemeCard(family: ThemeFamily, selected: Boolean, modifier: Modifier
         Box(Modifier.fillMaxWidth(0.75f).height(6.dp).background(preview.s2, RoundedCornerShape(3.dp)))
         Text(family.label, Modifier.padding(top = 2.dp), fontFamily = InterFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = preview.text)
         Text(
-            if (c.isDark) "тёмная половина" else "светлая половина",
+            if (c.isDark) stringResource(R.string.settings_theme_preview_dark) else stringResource(R.string.settings_theme_preview_light),
             fontFamily = InterFamily, fontWeight = FontWeight.Medium, fontSize = 9.sp, color = preview.muted,
         )
     }
@@ -226,9 +235,9 @@ private fun WidthSlider(current: Float, forced: Float?, onChange: (Float?) -> Un
     val value = forced ?: current
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ширина окна", Modifier.weight(1f), fontFamily = InterFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = c.text)
+            Text(stringResource(R.string.settings_window_width), Modifier.weight(1f), fontFamily = InterFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = c.text)
             Text("${value.toInt()}dp", fontFamily = MonoFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = c.accent)
-            if (forced != null) TextButton(onClick = { onChange(null) }) { Text("Сбросить", fontSize = 12.sp, color = c.muted) }
+            if (forced != null) TextButton(onClick = { onChange(null) }) { Text(stringResource(R.string.settings_reset), fontSize = 12.sp, color = c.muted) }
         }
         Slider(
             value = value.coerceIn(MinForcedWidth, MaxForcedWidth),

@@ -359,4 +359,25 @@
     <string name="density_normal">Normal</string>
     <string name="density_detailed">Detailed</string>
     <string name="new_thread_in_project">New thread in %1$s</string>
+    <!-- settings screen -->
+    <string name="settings_pinned_projects">Pinned projects</string>
+    <string name="settings_other_projects">Other projects</string>
+    <string name="settings_thread_order">Threads inside a project</string>
+    <string name="settings_order_activity">By activity</string>
+    <string name="settings_order_created">By creation date</string>
+    <string name="settings_order_alphabetical">A to Z</string>
+    <string name="settings_order_server">As the server sends it</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_brightness">Brightness</string>
+    <string name="settings_brightness_system">System</string>
+    <string name="settings_brightness_dark">Dark</string>
+    <string name="settings_brightness_light">Light</string>
+    <string name="settings_tablet_mode">Tablet mode</string>
+    <string name="settings_force_rail">Navigation rail</string>
+    <string name="settings_state_on">On</string>
+    <string name="settings_state_off">Off</string>
+    <string name="settings_theme_preview_dark">dark half</string>
+    <string name="settings_theme_preview_light">light half</string>
+    <string name="settings_window_width">Window width</string>
+    <string name="settings_reset">Reset</string>
 </resources>
