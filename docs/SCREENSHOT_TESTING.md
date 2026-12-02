@@ -58,7 +58,7 @@ Known gaps: the background is flat, and widgets that use a Glance `LazyColumn` (
 
 ### README screenshots
 
-`ReadmeScreenshots.kt` (data in `ReadmeFixtures.kt`) renders the README images: seven full 400x880 dp phone screens, and the whole app at 1280x800 dp (tablet) and 673x841 dp (unfolded foldable). Every preview pins `locale = "ru"`, because Trefoil Plus ships Russian by default and the README must show that locale, not the English mirror in `values-en/`.
+`ReadmeScreenshots.kt` (data in `ReadmeFixtures.kt`) renders the README images: seven full 400x880 dp phone screens, and the whole app at 1280x800 dp (tablet) and 673x841 dp (unfolded foldable). These render the default resource table, `values/` — which in this fork is Russian — so the frames show the language the product ships. A `locale` on `@Preview` does not switch them: pinning `ru` and `en` renders byte-identical PNGs here, so do not rely on it. The two fork-only frames — projects grouped with their colour and fold, and the settings screen — belong to the same set.
 
 After re-recording, copy them into `docs/screenshots/` at about twice the width the README shows them: 540 px for the phones, 1560 px for the tablet and 820 px for the foldable (run from the repo root; `resample.py` below is the portable form of the old `sips` snippet):
 
