@@ -42,7 +42,7 @@ Focused thread image coverage belongs in `:core:model:test`, `:core:session:test
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues in our fork, `dexterfire/trefoil`; `tajchert/trefoil` stays read-only upstream. See `docs/agents/issue-tracker.md`.
+Issues and specs live as GitHub issues in our fork, `dexterfire/trefoil-plus`; `tajchert/trefoil` stays read-only upstream. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
