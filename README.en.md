@@ -88,16 +88,58 @@ No account and no server in between: the phone talks to your T3 server directly 
 
 ## 🧬 What “Plus” adds
 
-Trefoil Plus is a fork of [Trefoil](https://github.com/tajchert/trefoil) tuned for a Russian-speaking audience and for its own builds:
+Trefoil Plus is a fork of [Trefoil](https://github.com/tajchert/trefoil). It does not change the protocol; it changes the day-to-day work around it: the language, the order of the list, the look of a project, and its own build channel. Same protocol — T3 orchestration V2 — same server, contract pinned in [`protocol/`](protocol/SPEC.md).
 
-| Change | Detail |
-|---|---|
-| 🇷🇺 **Russian by default** | Every UI string lives in resources: `values/` is Russian, `values-en/` mirrors it in English. Per-app language on Android 13+, see [localization](docs/LOCALIZATION.md). |
-| 📦 **A separate app** | Its own `applicationId` (`com.tajchert.trefoil.plus`) and the “Trefoil Plus” name: it installs next to the original Trefoil and never updates it. Separate data, widgets and shortcuts. |
-| 🗂️ **Projects as folders** | Threads are grouped by project, and every project gets its own color and icon, so the list reads at a glance instead of being searched. |
-| ⌨️ **Skill search in the composer** | Suggestions match every skill name and the popover is driven by the arrow keys and Enter — no mouse, no tapping down a list. |
-| 🤖 **An APK on every push** | CI builds a signed APK and refreshes the rolling [“Latest build” release](https://github.com/dexterfire/trefoil-plus/releases/tag/latest-build) — the newest build is always one tap away. |
-| ✅ **Regression guards** | A guard test against UI string literals, Compose screenshot baselines, and stabilized connection tests. |
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/projects.png" width="260" alt="The thread list grouped into projects: a pinned project with its teal stripe and icon, two more folded into headers"></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="260" alt="The settings screen: order of pinned and other projects, thread order, list height, six theme families, brightness, tablet mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Projects as folders: colour, icon, folding</b></sub></td>
+    <td align="center"><sub><b>Settings Trefoil does not have</b></sub></td>
+  </tr>
+</table>
+
+### 🇷🇺 Russian is the primary language
+
+- Russian lives in `values/`, so it is the default: the app speaks Russian even on an English system.
+- English is a full mirror in `values-en/` over the same keys.
+- On Android 13+ the language is chosen per app (`locales_config`: `ru`, `en`) without touching the system locale.
+- The `UiStringLiteralGuardTest` guard scans `ui/`, `widget/` and `notifications/` and fails on a new string literal: new text only goes to resources, including `contentDescription`, tooltips and `stateDescription` for screen readers.
+- T3 terminology is translated once and used on every screen: `working → Работает`, `waiting → Ожидает`, `queued → В очереди`, `settled → Завершён`, `snoozed → Отложен`, `pinned → Закреплён`, `archived → В архиве`, `thread → тред`, `turn → ход`, `machine → машина`, `dev server → dev-сервер`, `port forward → проброс порта`.
+- Strings that come from the server (thread and project names, provider errors) are not translated: they are data, not interface.
+
+### 🗂️ Projects as folders, each with a look
+
+- The list is grouped by project; a project header folds, and every project remembers its own fold: a fresh install shows everything open, so the screen is never empty.
+- A project can be pinned to the top. Ordering is chosen separately for pinned projects and for the rest: by activity, alphabetically, or as the server sends it.
+- Threads inside a project are ordered by activity or by creation date.
+- Every project carries a colour — 6 palettes (amber, pink, teal, blue, violet, slate) — and one of 14 icons (folder, home, terminal, branch, bolt, star, shield, globe, cube, server, database, cloud, gamepad, music). The colour is stored by palette id, not by index, so reordering the palette never repaints a saved project.
+- A thread that lost its project does not vanish: it lands in the “Без проекта” group.
+
+### ⚙️ The settings screen
+
+Built from scratch, and every control writes through immediately, so leaving the screen mid-edit loses nothing:
+
+- **List order.** Pinned and other projects separately, thread order inside a project, and list height: compact, normal, detailed.
+- **Appearance.** Six theme families previewed in their real colours (Trefoil, T3 Midnight, Claude, Hermes, Violet, Teal), so the choice is made by looking, not by name.
+- **Brightness.** System, dark, light, independent of the system setting.
+- **Tablet mode on a phone.** A forced navigation rail and a 320–1600 dp window-width slider that writes exactly the value the real layout policy reads, so the tablet UI that appears is the real one.
+
+### ⌨️ Composer: skills and commands from the keyboard
+
+- `$` offers skills, `/` offers the server's slash commands. Suggestions filter by the typed prefix (a prefix match sorts first) and duplicate names collapse, because the server resolves the first one anyway.
+- The list is capped at eight rows and driven by the arrow keys, Enter and Tab, so it never has to be caught with a finger.
+- A path such as `/usr/bin` is not a command: a slash inside a path does not open the popover.
+
+### 🤖 Its own build channel
+
+- A separate `applicationId` (`com.tajchert.trefoil.plus`) and the “Trefoil Plus” name: it installs **next to** the original and never updates it — separate data, widgets and shortcuts.
+- CI on every push to `main`: `build` assembles the debug and the signed release APK from repository secrets, `publish` refreshes the rolling [“Latest build” release](https://github.com/dexterfire/trefoil-plus/releases/tag/latest-build) with `trefoil-plus-latest.apk`, `verify` runs the tests and `lintDebug`.
+- 361 Compose screenshot baselines (including this README's own frames), the string guard, and connection tests without wall-clock races.
+
+> **Compatibility.** Plus is the same T3 client: protocol V2, the same server, the same machine. Both apps can be installed and connected at the same time.
 
 ## 🧾 Where this project comes from
 
